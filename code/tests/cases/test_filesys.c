@@ -28,7 +28,24 @@
 
 static int test_filesys_prepare_dir(const char *path)
 {
-    (void)fossil_io_filesys_remove(path, true);
+    int attempt;
+
+    /*
+     * Windows file-system APIs may briefly keep a directory locked after a
+     * prior close or recursive removal.  Reattempt cleanup before creating
+     * the fixture, and always start each test with a clean, existing dir.
+     */
+    for (attempt = 0; attempt < 3; ++attempt)
+    {
+        (void)fossil_io_filesys_remove(path, true);
+        if (!fossil_io_filesys_exists(path))
+        {
+            int result = FOSSIL_SANITY_SYS_CREATE_DIR(path);
+            if (result == 0)
+                return 0;
+        }
+    }
+
     return FOSSIL_SANITY_SYS_CREATE_DIR(path);
 }
 

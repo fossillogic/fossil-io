@@ -33,12 +33,10 @@
 #include <stdlib.h> // malloc, free, realpath
 #include <string.h>
 #include <time.h>
-#include <unistd.h>    // truncate, ftruncate, getcwd, chdir
 #include <limits.h>    // PATH_MAX
 #include <sys/stat.h>  // stat, mkdir
 #include <sys/types.h> // sometimes needed for mode_t
 #include <errno.h>     // optional, if checking errors
-#include <fcntl.h>     // open, O_* flags
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -47,23 +45,32 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <fileapi.h>
-#include <sys/stat.h>
+#include <direct.h>
+#include <io.h>
+#include <fcntl.h>
+
+/* Match the POSIX names used by the shared implementation on MSVC. */
+#ifndef fileno
+#define fileno(fd) _fileno(fd)
+#endif
+#ifndef fseeko
+#define fseeko(stream, offset, whence) _fseeki64((stream), (int64_t)(offset), (whence))
+#endif
+#ifndef ftello
+#define ftello(stream) _ftelli64(stream)
+#endif
 #else
-#include <sys/stat.h>
 #include <libgen.h>
 #include <unistd.h>
 #include <dirent.h>
-#include <errno.h>
 #include <utime.h>
 #include <pwd.h>
 #include <grp.h>
-#endif
+#include <fcntl.h>
 
-#ifdef _WIN32
-#include <direct.h>
-#else
-#include <unistd.h>
-#include <dirent.h>
+#if defined(__APPLE__) || defined(__linux__)
+#include <sys/errno.h>
+#endif
 #endif
 
 fossil_io_filesys_file_t *_FOSSIL_STDIN;
