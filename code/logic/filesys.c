@@ -1172,7 +1172,7 @@ int32_t fossil_io_filesys_swap(const char *path1, const char *path2)
         return -1;
 
     struct stat st;
-    if (lstat(path1, &st) != 0 || lstat(path2, &st) != 0)
+    if (stat(path1, &st) != 0 || stat(path2, &st) != 0)
         return -1;
 
     char tmp[FOSSIL_FILESYS_MAX_PATH];
@@ -1181,7 +1181,7 @@ int32_t fossil_io_filesys_swap(const char *path1, const char *path2)
         return -1;
 
     /* Do not overwrite an existing file while staging the swap. */
-    if (lstat(tmp, &st) == 0 || errno != ENOENT)
+    if (stat(tmp, &st) == 0 || errno != ENOENT)
         return -1;
 
     /* Step 1: path1 -> tmp */
