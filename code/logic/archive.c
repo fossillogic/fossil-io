@@ -526,16 +526,58 @@ bool fossil_io_archive_extract_file(fossil_io_archive_t *archive, const char *en
     return true;
 }
 
+static bool fossil_io_archive_member_path_is_valid(const char *path)
+{
+    if (!path || !*path || *path == '/' || *path == '\\')
+        return false;
+
+    const char *component = path;
+    for (const char *p = path;; p++)
+    {
+        if (*p == ':' || (*p != '/' && *p != '\\' && *p != '\0'))
+            continue;
+
+        size_t component_len = (size_t)(p - component);
+        if ((component_len == 1 && component[0] == '.') ||
+            (component_len == 2 && component[0] == '.' && component[1] == '.') ||
+            (component_len == 0 && *p != '\0'))
+            return false;
+
+        if (*p == '\0')
+            break;
+
+        // A single trailing separator is valid for directory entries.
+        if (p[1] == '\0')
+            break;
+        component = p + 1;
+    }
+
+    return true;
+}
+
 bool fossil_io_archive_extract_all(fossil_io_archive_t *archive, const char *dest_dir)
 {
     if (!archive || !dest_dir)
         return false;
 
+    // Validate the entire archive before creating any files or directories.
+    if (archive->entry_count > 0 && !archive->entries)
+        return false;
+    for (size_t i = 0; i < archive->entry_count; i++)
+    {
+        if (!fossil_io_archive_member_path_is_valid(archive->entries[i].name))
+            return false;
+    }
+
     fossil_io_create_directories(dest_dir);
 
     for (size_t i = 0; i < archive->entry_count; i++)
     {
-        size_t path_len = strlen(dest_dir) + strlen(archive->entries[i].name) + 2;
+        size_t dest_len = strlen(dest_dir);
+        size_t name_len = strlen(archive->entries[i].name);
+        if (dest_len > (size_t)-1 - name_len - 2)
+            return false;
+        size_t path_len = dest_len + name_len + 2;
         char *full_path = malloc(path_len);
         if (!full_path)
             return false;
