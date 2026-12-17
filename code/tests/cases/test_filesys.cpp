@@ -43,14 +43,14 @@ static int test_filesys_prepare_dir(const char *path)
 // Define the test suite and add test cases
 FOSSIL_SUITE(cpp_filesys_suite);
 
-char test_filesys_suite_cwd[512] = {0};
+char the_other_test_filesys_suite_cwd[512] = {0};
 
 // Setup function for the test suite
 FOSSIL_SETUP(cpp_filesys_suite)
 {
     fossil::io::Filesys fs;
-    memset(test_filesys_suite_cwd, 0, sizeof(test_filesys_suite_cwd));
-    (void)fs.getcwd(test_filesys_suite_cwd, sizeof(test_filesys_suite_cwd));
+    memset(the_other_test_filesys_suite_cwd, 0, sizeof(the_other_test_filesys_suite_cwd));
+    (void)fs.getcwd(the_other_test_filesys_suite_cwd, sizeof(the_other_test_filesys_suite_cwd));
 }
 
 // Teardown function for the test suite
@@ -59,8 +59,8 @@ FOSSIL_TEARDOWN(cpp_filesys_suite)
     fossil::io::Filesys fs;
     // Tests must always return to the suite working directory.  In particular,
     // a failed path-state subcase must not leave the process in a removed tree.
-    if (test_filesys_suite_cwd[0] != '\0')
-        (void)fs.chdir(test_filesys_suite_cwd);
+    if (the_other_test_filesys_suite_cwd[0] != '\0')
+        (void)fs.chdir(the_other_test_filesys_suite_cwd);
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * *
@@ -407,7 +407,7 @@ FOSSIL_TEST(cpp_test_filesys_file_operations)
 {
     const char *dir = "test_filesys_file_operations";
     const char *path = "test_filesys_file_operations/data.txt";
-    fossil_io_filesys_file_t file = {0};
+    fossil_io_filesys_file_t file = {};
     char buffer[16] = {0};
     unsigned char hash[64] = {0};
 
@@ -442,7 +442,7 @@ FOSSIL_TEST(cpp_test_filesys_file_operations)
     }
     FOSSIL_SUBCASE("file open rejects a missing path")
     {
-        fossil_io_filesys_file_t missing = {0};
+        fossil_io_filesys_file_t missing = {};
         ASSUME_NOT_EQUAL_I32(0, fossil_io_filesys_file_open(
             &missing, "test_filesys_file_operations/missing", "rb"));
     }
@@ -554,7 +554,7 @@ FOSSIL_TEST(cpp_test_filesys_file_open_under)
 {
     const char *dir = "test_filesys_open_under";
     const char *path = "test_filesys_open_under/data.txt";
-    fossil_io_filesys_file_t file = {0};
+    fossil_io_filesys_file_t file = {};
     char buffer[8] = {0};
 
     ASSUME_ITS_EQUAL_I32(0, test_filesys_prepare_dir(dir));
@@ -565,7 +565,7 @@ FOSSIL_TEST(cpp_test_filesys_file_open_under)
     ASSUME_ITS_EQUAL_I32(0, fossil_io_filesys_file_close(&file));
     FOSSIL_SUBCASE("opening under a base directory rejects a missing relative path")
     {
-        fossil_io_filesys_file_t missing = {0};
+        fossil_io_filesys_file_t missing = {};
         ASSUME_NOT_EQUAL_I32(0, fossil_io_filesys_file_open_under(
             &missing, dir, "missing.txt", "rb"));
     }
