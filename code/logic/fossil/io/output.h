@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #ifndef FOSSIL_IO_OUTPUT_H
 #define FOSSIL_IO_OUTPUT_H
@@ -37,7 +37,7 @@ extern int32_t FOSSIL_IO_COLOR_ENABLE;  // Flag to enable/disable color output
 extern int32_t FOSSIL_IO_OUTPUT_ENABLE; // Can disable output during unit testing
 
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Fossil IO Output Styling and Control Macros & Functions
  *
  * This section provides a comprehensive set of macros and functions for
@@ -93,7 +93,7 @@ extern int32_t FOSSIL_IO_OUTPUT_ENABLE; // Can disable output during unit testin
  *   fossil_io_printf("Score: {green}%d{reset}\n", score);
  *   fossil_io_fputs(file, "File output {bg:yellow,underline}highlighted{reset}");
  *
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  *
  */
 
@@ -317,46 +317,46 @@ namespace fossil::io
 {
 
     /**
-     * @class Output
-     * @brief C++ wrapper class for fossil_io output and terminal control functions.
-     *
-     * Provides convenient static methods and stream-style operators for
-     * writing text output and controlling terminal behavior.
-     */
+  * @class Output
+  * @brief C++ wrapper class for fossil_io output and terminal control functions.
+  *
+  * Provides convenient static methods and stream-style operators for
+  * writing text output and controlling terminal behavior.
+  */
     class Output
     {
     public:
         /**
-         * @brief Default constructor.
-         */
+      * @brief Default constructor.
+      */
         Output() = default;
 
         /**
-         * @brief Writes a null-terminated C string to the default output stream.
-         *
-         * @param str Pointer to the null-terminated string to be printed.
-         */
+      * @brief Writes a null-terminated C string to the default output stream.
+      *
+      * @param str Pointer to the null-terminated string to be printed.
+      */
         static void puts(const char *str)
         {
             fossil_io_puts(str);
         }
 
         /**
-         * @brief Writes an STL string to the default output stream.
-         *
-         * @param str The std::string to be printed.
-         */
+      * @brief Writes an STL string to the default output stream.
+      *
+      * @param str The std::string to be printed.
+      */
         static void puts(const std::string &str)
         {
             fossil_io_puts(str.c_str());
         }
 
         /**
-         * @brief Prints a formatted string using a format specifier and variadic arguments.
-         *
-         * @param format A printf-style format string.
-         * @param ... Additional arguments to be formatted according to the format string.
-         */
+      * @brief Prints a formatted string using a format specifier and variadic arguments.
+      *
+      * @param format A printf-style format string.
+      * @param ... Additional arguments to be formatted according to the format string.
+      */
         static void printf(const char *format, ...)
         {
             va_list args;
@@ -366,33 +366,33 @@ namespace fossil::io
         }
 
         /**
-         * @brief Prints a single character to the default output stream.
-         *
-         * @param c The character to be printed.
-         */
+      * @brief Prints a single character to the default output stream.
+      *
+      * @param c The character to be printed.
+      */
         static void putchar(char c)
         {
             fossil_io_putchar(c);
         }
 
         /**
-         * @brief Writes a null-terminated string to a specified fossil output stream.
-         *
-         * @param stream A pointer to the fossil_io_filesys_file_t stream.
-         * @param str A null-terminated C string.
-         */
+      * @brief Writes a null-terminated string to a specified fossil output stream.
+      *
+      * @param stream A pointer to the fossil_io_filesys_file_t stream.
+      * @param str A null-terminated C string.
+      */
         static void fputs(fossil_io_filesys_file_t *stream, const char *str)
         {
             fossil_io_fputs(stream, str);
         }
 
         /**
-         * @brief Prints a formatted string to a specified fossil output stream.
-         *
-         * @param stream A pointer to the fossil_io_filesys_file_t stream.
-         * @param format A printf-style format string.
-         * @param ... Additional arguments to be formatted.
-         */
+      * @brief Prints a formatted string to a specified fossil output stream.
+      *
+      * @param stream A pointer to the fossil_io_filesys_file_t stream.
+      * @param format A printf-style format string.
+      * @param ... Additional arguments to be formatted.
+      */
         static void fprintf(fossil_io_filesys_file_t *stream, const char *format, ...)
         {
             va_list args;
@@ -402,18 +402,18 @@ namespace fossil::io
         }
 
         /**
-         * @brief Formats a string and stores it in the provided buffer.
-         *
-         * This method works like snprintf, formatting the string according to the format specifiers
-         * and storing the result in the buffer. It ensures that no more than `size` characters are written,
-         * including the null terminator.
-         *
-         * @param buffer The buffer where the formatted string will be stored.
-         * @param size The size of the buffer.
-         * @param format The format string.
-         * @param ... Additional arguments to be formatted.
-         * @return The number of characters written (excluding the null terminator), or a negative value on error.
-         */
+      * @brief Formats a string and stores it in the provided buffer.
+      *
+      * This method works like snprintf, formatting the string according to the format specifiers
+      * and storing the result in the buffer. It ensures that no more than `size` characters are written,
+      * including the null terminator.
+      *
+      * @param buffer The buffer where the formatted string will be stored.
+      * @param size The size of the buffer.
+      * @param format The format string.
+      * @param ... Additional arguments to be formatted.
+      * @return The number of characters written (excluding the null terminator), or a negative value on error.
+      */
         static int snprintf(char *buffer, size_t size, const char *format, ...)
         {
             va_list args;
@@ -424,18 +424,18 @@ namespace fossil::io
         }
 
         /**
-         * Formats a string with Fossil markup into a buffer (ANSI applied).
-         * 
-         * This function is similar to `fossil_io_snprintf` but also processes Fossil-specific markup for colors and attributes.
-         * It applies the appropriate ANSI escape codes based on the markup found in the format string.
-         * The resulting formatted string with ANSI codes is stored in the provided buffer, ensuring that it does not exceed the specified size.
-         * 
-         * @param buffer The buffer where the formatted string with ANSI codes will be stored.
-         * @param size The size of the buffer.
-         * @param format The format string, which may contain Fossil markup for colors and attributes.
-         * @param ... Additional arguments to be formatted according to the format string.
-         * @return The number of characters written (excluding the null terminator), or a negative value on error.
-         */
+      * Formats a string with Fossil markup into a buffer (ANSI applied).
+      * 
+      * This function is similar to `fossil_io_snprintf` but also processes Fossil-specific markup for colors and attributes.
+      * It applies the appropriate ANSI escape codes based on the markup found in the format string.
+      * The resulting formatted string with ANSI codes is stored in the provided buffer, ensuring that it does not exceed the specified size.
+      * 
+      * @param buffer The buffer where the formatted string with ANSI codes will be stored.
+      * @param size The size of the buffer.
+      * @param format The format string, which may contain Fossil markup for colors and attributes.
+      * @param ... Additional arguments to be formatted according to the format string.
+      * @return The number of characters written (excluding the null terminator), or a negative value on error.
+      */
         static int sprintf(char *buffer, const char *format, ...)
         {
             va_list args;
@@ -446,42 +446,42 @@ namespace fossil::io
         }
 
         /**
-         * va_list version of sprintf that applies Fossil markup.
-         *
-         * This function is a variant of `fossil_io_sprintf` that takes a `va_list` instead of variadic arguments. It formats the string according to the provided format and arguments, while also processing any Fossil-specific markup for colors and attributes. The resulting formatted string with ANSI codes is stored in the provided buffer, ensuring that it does not exceed the specified size.
-         *
-         * @param buffer The buffer where the formatted string with ANSI codes will be stored.
-         * @param format The format string, which may contain Fossil markup for colors and attributes.
-         * @param args The variable argument list containing the arguments to be formatted according to the format string.
-         * @return The number of characters written (excluding the null terminator), or a negative value on error.
-         */
+      * va_list version of sprintf that applies Fossil markup.
+      *
+      * This function is a variant of `fossil_io_sprintf` that takes a `va_list` instead of variadic arguments. It formats the string according to the provided format and arguments, while also processing any Fossil-specific markup for colors and attributes. The resulting formatted string with ANSI codes is stored in the provided buffer, ensuring that it does not exceed the specified size.
+      *
+      * @param buffer The buffer where the formatted string with ANSI codes will be stored.
+      * @param format The format string, which may contain Fossil markup for colors and attributes.
+      * @param args The variable argument list containing the arguments to be formatted according to the format string.
+      * @return The number of characters written (excluding the null terminator), or a negative value on error.
+      */
         static int vsprintf(char *buffer, const char *format, va_list args)
         {
             return fossil_io_vsprintf(buffer, format, args);
         }
 
         /**
-         * va_list version of snprintf that applies Fossil markup.
-         *
-         * This function is a variant of `fossil_io_snprintf` that takes a `va_list` instead of variadic arguments. It formats the string according to the provided format and arguments, while also processing any Fossil-specific markup for colors and attributes. The resulting formatted string with ANSI codes is stored in the provided buffer, ensuring that it does not exceed the specified size.
-         *
-         * @param buffer The buffer where the formatted string with ANSI codes will be stored.
-         * @param size The size of the buffer.
-         * @param format The format string, which may contain Fossil markup for colors and attributes.
-         * @param args The variable argument list containing the arguments to be formatted according to the format string.
-         * @return The number of characters written (excluding the null terminator), or a negative value on error.
-         */
+      * va_list version of snprintf that applies Fossil markup.
+      *
+      * This function is a variant of `fossil_io_snprintf` that takes a `va_list` instead of variadic arguments. It formats the string according to the provided format and arguments, while also processing any Fossil-specific markup for colors and attributes. The resulting formatted string with ANSI codes is stored in the provided buffer, ensuring that it does not exceed the specified size.
+      *
+      * @param buffer The buffer where the formatted string with ANSI codes will be stored.
+      * @param size The size of the buffer.
+      * @param format The format string, which may contain Fossil markup for colors and attributes.
+      * @param args The variable argument list containing the arguments to be formatted according to the format string.
+      * @return The number of characters written (excluding the null terminator), or a negative value on error.
+      */
         static int vsnprintf(char *buffer, size_t size, const char *format, va_list args)
         {
             return fossil_io_vsnprintf(buffer, size, format, args);
         }
 
         /**
-         * @brief Stream operator for outputting an STL string.
-         *
-         * @param str The string to output.
-         * @return Reference to this Output object.
-         */
+      * @brief Stream operator for outputting an STL string.
+      *
+      * @param str The string to output.
+      * @return Reference to this Output object.
+      */
         Output &operator<<(const std::string &str)
         {
             fossil_io_puts(str.c_str());
@@ -489,11 +489,11 @@ namespace fossil::io
         }
 
         /**
-         * @brief Stream operator for outputting a C-style string.
-         *
-         * @param str The null-terminated C string to output.
-         * @return Reference to this Output object.
-         */
+      * @brief Stream operator for outputting a C-style string.
+      *
+      * @param str The null-terminated C string to output.
+      * @return Reference to this Output object.
+      */
         Output &operator<<(const char *str)
         {
             fossil_io_puts(str);
@@ -501,11 +501,11 @@ namespace fossil::io
         }
 
         /**
-         * @brief Stream operator for outputting a single character.
-         *
-         * @param c The character to output.
-         * @return Reference to this Output object.
-         */
+      * @brief Stream operator for outputting a single character.
+      *
+      * @param c The character to output.
+      * @return Reference to this Output object.
+      */
         Output &operator<<(char c)
         {
             fossil_io_putchar(c);
@@ -513,11 +513,11 @@ namespace fossil::io
         }
 
         /**
-         * @brief Stream operator for outputting an integer.
-         *
-         * @param value The integer to output.
-         * @return Reference to this Output object.
-         */
+      * @brief Stream operator for outputting an integer.
+      *
+      * @param value The integer to output.
+      * @return Reference to this Output object.
+      */
         Output &operator<<(int value)
         {
             std::stringstream ss;
@@ -527,11 +527,11 @@ namespace fossil::io
         }
 
         /**
-         * @brief Stream operator for outputting a double.
-         *
-         * @param value The double-precision floating point number to output.
-         * @return Reference to this Output object.
-         */
+      * @brief Stream operator for outputting a double.
+      *
+      * @param value The double-precision floating point number to output.
+      * @return Reference to this Output object.
+      */
         Output &operator<<(double value)
         {
             std::stringstream ss;
@@ -541,22 +541,22 @@ namespace fossil::io
         }
 
         /**
-         * @brief Stream operator for outputting a float.
-         *
-         * @param value The single-precision floating point number to output.
-         * @return Reference to this Output object.
-         */
+      * @brief Stream operator for outputting a float.
+      *
+      * @param value The single-precision floating point number to output.
+      * @return Reference to this Output object.
+      */
         Output &operator<<(float value)
         {
             return (*this) << static_cast<double>(value);
         }
 
         /**
-         * @brief Stream operator for handling manipulators (like std::endl).
-         *
-         * @param manip A stream manipulator function.
-         * @return Reference to this Output object.
-         */
+      * @brief Stream operator for handling manipulators (like std::endl).
+      *
+      * @param manip A stream manipulator function.
+      * @return Reference to this Output object.
+      */
         Output &operator<<(std::ostream &(*manip)(std::ostream &))
         {
             if (manip == static_cast<std::ostream &(*)(std::ostream &)>(std::endl))
@@ -571,71 +571,71 @@ namespace fossil::io
         // ------------------
 
         /**
-         * @brief Clears the terminal screen and moves the cursor to the top-left corner.
-         *
-         * Sends the ANSI escape sequence to perform a full screen clear.
-         */
+      * @brief Clears the terminal screen and moves the cursor to the top-left corner.
+      *
+      * Sends the ANSI escape sequence to perform a full screen clear.
+      */
         static void clear_screen()
         {
             fossil_io_clear_screen();
         }
 
         /**
-         * @brief Moves the terminal cursor to the specified position.
-         *
-         * @param row The 1-based row number.
-         * @param col The 1-based column number.
-         */
+      * @brief Moves the terminal cursor to the specified position.
+      *
+      * @param row The 1-based row number.
+      * @param col The 1-based column number.
+      */
         static void move_cursor(int row, int col)
         {
             fossil_io_move_cursor(row, col);
         }
 
         /**
-         * @brief Hides the terminal cursor.
-         *
-         * Useful when rendering full-screen UIs or animations.
-         */
+      * @brief Hides the terminal cursor.
+      *
+      * Useful when rendering full-screen UIs or animations.
+      */
         static void hide_cursor()
         {
             fossil_io_hide_cursor();
         }
 
         /**
-         * @brief Shows the terminal cursor if previously hidden.
-         */
+      * @brief Shows the terminal cursor if previously hidden.
+      */
         static void show_cursor()
         {
             fossil_io_show_cursor();
         }
 
         /**
-         * @brief Draws a horizontal line using a specified character.
-         *
-         * @param length The number of times to repeat the character.
-         * @param ch The character to draw.
-         */
+      * @brief Draws a horizontal line using a specified character.
+      *
+      * @param length The number of times to repeat the character.
+      * @param ch The character to draw.
+      */
         static void draw_horizontal_line(int length, char ch)
         {
             fossil_io_draw_horizontal_line(length, ch);
         }
 
         /**
-         * @brief Draws a vertical line using a specified character.
-         *
-         * @param length The number of times to repeat the character vertically.
-         * @param ch The character to draw.
-         */
+      * @brief Draws a vertical line using a specified character.
+      *
+      * @param length The number of times to repeat the character vertically.
+      * @param ch The character to draw.
+      */
         static void draw_vertical_line(int length, char ch)
         {
             fossil_io_draw_vertical_line(length, ch);
         }
 
         /**
-         * @brief Flushes the output stream.
-         *
-         * Ensures all buffered output is written immediately.
-         */
+      * @brief Flushes the output stream.
+      *
+      * Ensures all buffered output is written immediately.
+      */
         static void flush()
         {
             fossil_io_flush();
@@ -643,13 +643,13 @@ namespace fossil::io
     };
 
     /**
-     * @brief Global output instance for stream-style usage.
-     *
-     * Example:
-     * @code
-     *     fossil::io::out << "Hello, World!" << std::endl;
-     * @endcode
-     */
+  * @brief Global output instance for stream-style usage.
+  *
+  * Example:
+  * @code
+  *     fossil::io::out << "Hello, World!" << std::endl;
+  * @endcode
+  */
     inline Output out;
 
 } // namespace fossil

@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include "fossil/io/cstring.h"
 #include "fossil/io/output.h"
@@ -51,7 +51,7 @@ static int fossil_io_cstring_checked_length(ccstring str, size_t *length)
     size_t len = strnlen(str, FOSSIL_IO_CSTRING_MAX_LENGTH + 1);
     if (len > FOSSIL_IO_CSTRING_MAX_LENGTH)
         return 0;
-    *length = len;
+ *length = len;
     return 1;
 }
 
@@ -145,7 +145,7 @@ int fossil_io_cstring_money_to_string(double amount, char *output, size_t size)
     // Replace decimal point with locale decimal separator
     char *dot = strchr(temp, '.');
     if (dot)
-        *dot = decimal_sep;
+     *dot = decimal_sep;
 
     int int_len = dot ? (int)(dot - temp) : (int)strlen(temp);
     int commas = (int_len - 1) / 3;
@@ -246,9 +246,9 @@ int fossil_io_cstring_string_to_money(const char *input, double *amount)
             buffer[i] = '.';
     }
 
-    *amount = atof(buffer);
+ *amount = atof(buffer);
     if (negative || strchr(input, '-'))
-        *amount = -*amount;
+     *amount = -*amount;
 
     return 0;
 }
@@ -355,9 +355,9 @@ int fossil_io_cstring_string_to_money_currency(const char *input, double *amount
     if (j == 0)
         return -1;
 
-    *amount = atof(buffer);
+ *amount = atof(buffer);
     if (negative || strchr(input, '-'))
-        *amount = -*amount;
+     *amount = -*amount;
 
     return 0;
 }
@@ -385,19 +385,19 @@ cstring fossil_io_cstring_token(cstring str, ccstring delim, cstring *saveptr)
     start += strspn(start, delim); // skip leading delimiters
     if (*start == '\0')
     {
-        *saveptr = NULL;
+     *saveptr = NULL;
         return NULL;
     }
 
     char *end = start + strcspn(start, delim);
     if (*end != '\0')
     {
-        *end = '\0';
-        *saveptr = end + 1;
+     *end = '\0';
+     *saveptr = end + 1;
     }
     else
     {
-        *saveptr = NULL;
+     *saveptr = NULL;
     }
     return start;
 }
@@ -462,8 +462,8 @@ static int fossil_io_cstring_case_replace_reserve(char **output,
     char *tmp = realloc(*output, new_capacity);
     if (!tmp)
         return 0;
-    *output = tmp;
-    *capacity = new_capacity;
+ *output = tmp;
+ *capacity = new_capacity;
     return 1;
 }
 
@@ -1082,7 +1082,7 @@ int fossil_io_cstring_number_from_words(const char *str, int *out)
 
     // Lowercase and remove extra characters
     for (char *p = buffer; *p; ++p)
-        *p = (char)tolower((unsigned char)*p);
+     *p = (char)tolower((unsigned char)*p);
 
     char *token = strtok(buffer, " -");
     while (token)
@@ -1112,7 +1112,7 @@ int fossil_io_cstring_number_from_words(const char *str, int *out)
         token = strtok(NULL, " -");
     }
 
-    *out = total + current;
+ *out = total + current;
     return 0;
 }
 
@@ -1196,7 +1196,7 @@ cstring *fossil_io_cstring_split(ccstring str, char delimiter, size_t *count)
 {
     if (!str || !count)
         return NULL;
-    *count = 0;
+ *count = 0;
     size_t length;
     if (!fossil_io_cstring_checked_length(str, &length))
         return NULL;
@@ -1258,7 +1258,7 @@ cstring *fossil_io_cstring_split(ccstring str, char delimiter, size_t *count)
             free(result);
             return NULL;
         }
-        *count = item_count;
+     *count = item_count;
     }
     return result;
 }
@@ -1716,38 +1716,38 @@ cstring fossil_io_cstring_escape_json(ccstring str)
         switch (*src)
         {
         case '\"':
-            *dst++ = '\\';
-            *dst++ = '\"';
+         *dst++ = '\\';
+         *dst++ = '\"';
             break;
         case '\\':
-            *dst++ = '\\';
-            *dst++ = '\\';
+         *dst++ = '\\';
+         *dst++ = '\\';
             break;
         case '\n':
-            *dst++ = '\\';
-            *dst++ = 'n';
+         *dst++ = '\\';
+         *dst++ = 'n';
             break;
         case '\r':
-            *dst++ = '\\';
-            *dst++ = 'r';
+         *dst++ = '\\';
+         *dst++ = 'r';
             break;
         case '\t':
-            *dst++ = '\\';
-            *dst++ = 't';
+         *dst++ = '\\';
+         *dst++ = 't';
             break;
         case '\b':
-            *dst++ = '\\';
-            *dst++ = 'b';
+         *dst++ = '\\';
+         *dst++ = 'b';
             break;
         case '\f':
-            *dst++ = '\\';
-            *dst++ = 'f';
+         *dst++ = '\\';
+         *dst++ = 'f';
             break;
         default:
-            *dst++ = *src;
+         *dst++ = *src;
         }
     }
-    *dst = '\0';
+ *dst = '\0';
     return escaped;
 }
 
@@ -1769,37 +1769,37 @@ cstring fossil_io_cstring_unescape_json(ccstring str)
             switch (*src)
             {
             case 'n':
-                *dst++ = '\n';
+             *dst++ = '\n';
                 break;
             case 'r':
-                *dst++ = '\r';
+             *dst++ = '\r';
                 break;
             case 't':
-                *dst++ = '\t';
+             *dst++ = '\t';
                 break;
             case 'b':
-                *dst++ = '\b';
+             *dst++ = '\b';
                 break;
             case 'f':
-                *dst++ = '\f';
+             *dst++ = '\f';
                 break;
             case '\\':
-                *dst++ = '\\';
+             *dst++ = '\\';
                 break;
             case '\"':
-                *dst++ = '\"';
+             *dst++ = '\"';
                 break;
             default:
-                *dst++ = *src;
+             *dst++ = *src;
                 break;
             }
         }
         else
         {
-            *dst++ = *src;
+         *dst++ = *src;
         }
     }
-    *dst = '\0';
+ *dst = '\0';
     return unescaped;
 }
 
@@ -1829,13 +1829,13 @@ cstring fossil_io_cstring_normalize_spaces(cstring str)
         {
             if (!in_space)
             {
-                *dst++ = ' ';
+             *dst++ = ' ';
                 in_space = 1;
             }
         }
         else
         {
-            *dst++ = *src;
+         *dst++ = *src;
             in_space = 0;
         }
     }
@@ -1843,7 +1843,7 @@ cstring fossil_io_cstring_normalize_spaces(cstring str)
     // Trim trailing space
     if (dst > result && dst[-1] == ' ')
         dst--;
-    *dst = '\0';
+ *dst = '\0';
 
     return result;
 }
@@ -1883,7 +1883,7 @@ cstring fossil_io_cstring_append(cstring *dest, ccstring src)
         if (add_len == max_len)
             return NULL;
 
-        *dest = malloc(add_len + 1);
+     *dest = malloc(add_len + 1);
         if (!*dest)
             return NULL;
         memcpy(*dest, src, add_len + 1);
@@ -1904,7 +1904,7 @@ cstring fossil_io_cstring_append(cstring *dest, ccstring src)
         return NULL;
 
     memcpy(new_str + old_len, src, add_len + 1); // includes null terminator
-    *dest = new_str;
+ *dest = new_str;
     return new_str;
 }
 
@@ -1930,7 +1930,7 @@ void fossil_io_cstring_free_safe(cstring *str)
     if (str && *str)
     {
         fossil_io_cstring_free(*str);
-        *str = NULL;
+     *str = NULL;
     }
 }
 
@@ -2060,7 +2060,7 @@ cstring *fossil_io_cstring_split_safe(ccstring str, char delimiter, size_t *coun
             start = &str[i + 1];
         }
     }
-    *count = n;
+ *count = n;
     return result;
 }
 
@@ -2187,7 +2187,7 @@ cstring fossil_io_cstring_unescape_json_safe(ccstring str, size_t max_len)
     return result;
 }
 
-/* ---------------- Substring ---------------- */
+/**---------------- Substring ---------------- */
 cstring fossil_io_cstring_substring_safe(ccstring str, size_t start, size_t length, size_t max_len)
 {
     if (!str)
@@ -2202,7 +2202,7 @@ cstring fossil_io_cstring_substring_safe(ccstring str, size_t start, size_t leng
     return fossil_io_cstring_create_safe(str + start, length);
 }
 
-/* ---------------- Reverse ---------------- */
+/**---------------- Reverse ---------------- */
 cstring fossil_io_cstring_reverse_safe(ccstring str, size_t max_len)
 {
     if (!str)
@@ -2221,7 +2221,7 @@ cstring fossil_io_cstring_reverse_safe(ccstring str, size_t max_len)
     return copy;
 }
 
-/* ---------------- Contains ---------------- */
+/**---------------- Contains ---------------- */
 int fossil_io_cstring_contains_safe(ccstring str, ccstring substr, size_t max_len)
 {
     if (!str || !substr)
@@ -2233,7 +2233,7 @@ int fossil_io_cstring_contains_safe(ccstring str, ccstring substr, size_t max_le
     return strstr(str, substr) != NULL;
 }
 
-/* ---------------- Repeat ---------------- */
+/**---------------- Repeat ---------------- */
 cstring fossil_io_cstring_repeat_safe(ccstring str, size_t count, size_t max_len)
 {
     if (!str || count == 0)
@@ -2249,7 +2249,7 @@ cstring fossil_io_cstring_repeat_safe(ccstring str, size_t count, size_t max_len
     return result;
 }
 
-/* ---------------- Strip Character ---------------- */
+/**---------------- Strip Character ---------------- */
 cstring fossil_io_cstring_strip_safe(ccstring str, char ch, size_t max_len)
 {
     if (!str)
@@ -2263,7 +2263,7 @@ cstring fossil_io_cstring_strip_safe(ccstring str, char ch, size_t max_len)
     return fossil_io_cstring_substring_safe(str, start, end - start, max_len);
 }
 
-/* ---------------- Count Substring ---------------- */
+/**---------------- Count Substring ---------------- */
 size_t fossil_io_cstring_count_safe(ccstring str, ccstring substr, size_t max_len)
 {
     if (!str || !substr)
@@ -2287,7 +2287,7 @@ size_t fossil_io_cstring_count_safe(ccstring str, ccstring substr, size_t max_le
     return count;
 }
 
-/* ---------------- Pad Left ---------------- */
+/**---------------- Pad Left ---------------- */
 cstring fossil_io_cstring_pad_left_safe(ccstring str, size_t total_length, char pad_char, size_t max_len)
 {
     if (!str)
@@ -2306,7 +2306,7 @@ cstring fossil_io_cstring_pad_left_safe(ccstring str, size_t total_length, char 
     return result;
 }
 
-/* ---------------- Pad Right ---------------- */
+/**---------------- Pad Right ---------------- */
 cstring fossil_io_cstring_pad_right_safe(ccstring str, size_t total_length, char pad_char, size_t max_len)
 {
     if (!str)
@@ -2320,7 +2320,7 @@ cstring fossil_io_cstring_pad_right_safe(ccstring str, size_t total_length, char
     return result;
 }
 
-/* ---------------- Starts With ---------------- */
+/**---------------- Starts With ---------------- */
 int fossil_io_cstring_starts_with_safe(ccstring str, ccstring prefix, size_t max_len)
 {
     if (!str || !prefix)
@@ -2332,7 +2332,7 @@ int fossil_io_cstring_starts_with_safe(ccstring str, ccstring prefix, size_t max
     return strncmp(str, prefix, len_prefix) == 0;
 }
 
-/* ---------------- Ends With ---------------- */
+/**---------------- Ends With ---------------- */
 int fossil_io_cstring_ends_with_safe(ccstring str, ccstring suffix, size_t max_len)
 {
     if (!str || !suffix)
@@ -2344,7 +2344,7 @@ int fossil_io_cstring_ends_with_safe(ccstring str, ccstring suffix, size_t max_l
     return strncmp(str + len_str - len_suffix, suffix, len_suffix) == 0;
 }
 
-/* ---------------- Equals / Case-insensitive Equals ---------------- */
+/**---------------- Equals / Case-insensitive Equals ---------------- */
 int fossil_io_cstring_equals_safe(ccstring a, ccstring b, size_t max_len)
 {
     if (!a || !b)
@@ -2366,7 +2366,7 @@ int fossil_io_cstring_iequals_safe(ccstring a, ccstring b, size_t max_len)
     return 1;
 }
 
-/* ---------------- Case-insensitive Contains ---------------- */
+/**---------------- Case-insensitive Contains ---------------- */
 int fossil_io_cstring_icontains_safe(ccstring str, ccstring substr, size_t max_len)
 {
     if (!str || !substr)
@@ -2389,7 +2389,7 @@ int fossil_io_cstring_icontains_safe(ccstring str, ccstring substr, size_t max_l
     return 0;
 }
 
-/* ---------------- Strip Quotes ---------------- */
+/**---------------- Strip Quotes ---------------- */
 cstring fossil_io_cstring_strip_quotes_safe(ccstring str, size_t max_len)
 {
     if (!str)
@@ -2404,7 +2404,7 @@ cstring fossil_io_cstring_strip_quotes_safe(ccstring str, size_t max_len)
     return fossil_io_cstring_copy_safe(str, max_len);
 }
 
-/* ---------------- Normalize Spaces ---------------- */
+/**---------------- Normalize Spaces ---------------- */
 cstring fossil_io_cstring_normalize_spaces_safe(ccstring str, size_t max_len)
 {
     if (!str)
@@ -2431,7 +2431,7 @@ cstring fossil_io_cstring_normalize_spaces_safe(ccstring str, size_t max_len)
     return result;
 }
 
-/* ---------------- Index Of ---------------- */
+/**---------------- Index Of ---------------- */
 int fossil_io_cstring_index_of_safe(ccstring str, ccstring substr, size_t max_len)
 {
     if (!str || !substr)

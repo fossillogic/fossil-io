@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include "fossil/io/input.h"
 #include "fossil/io/output.h"
@@ -142,7 +142,7 @@ char *fossil_io_gets_from_stream_ex(char *buf, size_t size, fossil_io_filesys_fi
     if (size == 1)
     {
         buf[0] = '\0';
-        *error_code = 0;
+     *error_code = 0;
         return buf;
     }
 
@@ -155,12 +155,12 @@ char *fossil_io_gets_from_stream_ex(char *buf, size_t size, fossil_io_filesys_fi
         int64_t pos = fossil_io_filesys_file_tell(input_stream);
         if (pos < 0)
         {
-            *error_code = (int)pos; // error code
+         *error_code = (int)pos; // error code
             fossil_io_fprintf(FOSSIL_STDERR, "Error: Failed to read from input stream.\n");
         }
         else
         {
-            *error_code = EOF;
+         *error_code = EOF;
         }
         return NULL;
     }
@@ -177,7 +177,7 @@ char *fossil_io_gets_from_stream_ex(char *buf, size_t size, fossil_io_filesys_fi
     // Trim any leading or trailing whitespace
     fossil_io_trim(buf);
 
-    *error_code = 0; // success
+ *error_code = 0; // success
     return buf;
 }
 
@@ -913,7 +913,7 @@ int fossil_io_validate_is_int(const char *input, int *output)
         return 0;
     }
 
-    *output = (int)value;
+ *output = (int)value;
     return 1;
 }
 
@@ -932,7 +932,7 @@ int fossil_io_validate_is_float(const char *input, float *output)
         return 0;
     }
 
-    *output = value;
+ *output = value;
     return 1;
 }
 

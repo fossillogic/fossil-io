@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #ifndef FOSSIL_IO_REGEX_H
 #define FOSSIL_IO_REGEX_H
@@ -33,17 +33,17 @@ extern "C"
 #endif
 
 /* ============================================================================
-    * Opaque Types
-    * ============================================================================
-    */
+ * Opaque Types
+ * ============================================================================
+ */
 
 typedef struct fossil_io_regex fossil_io_regex_t;
 typedef struct fossil_io_regex_match fossil_io_regex_match_t;
 
 /* ============================================================================
-    * Compile & Destroy
-    * ============================================================================
-    */
+ * Compile & Destroy
+ * ============================================================================
+ */
 
 /**
  * Compile a regular expression pattern into a regex object.
@@ -72,9 +72,9 @@ fossil_io_regex_t *fossil_io_regex_compile(
 void fossil_io_regex_free(fossil_io_regex_t *re);
 
 /* ============================================================================
-    * Matching
-    * ============================================================================
-    */
+ * Matching
+ * ============================================================================
+ */
 
 /**
  * Execute a compiled regex against input text.
@@ -102,9 +102,9 @@ int fossil_io_regex_match(
 void fossil_io_regex_match_free(fossil_io_regex_match_t *m);
 
 /* ============================================================================
-    * Capture Groups
-    * ============================================================================
-    */
+ * Capture Groups
+ * ============================================================================
+ */
 
 /**
  * Get the number of capture groups in a match object.
@@ -151,42 +151,42 @@ size_t fossil_io_regex_group_length(const fossil_io_regex_match_t *m, int index)
 namespace fossil::io
 {
     /* ============================================================================
-     * Regex (C++ Wrapper)
-     * ============================================================================
-     *
-     * RAII-safe wrapper around fossil_io_regex_t
-     * ABI-stable with the C implementation
-     */
+  * Regex (C++ Wrapper)
+  * ============================================================================
+  *
+  * RAII-safe wrapper around fossil_io_regex_t
+  * ABI-stable with the C implementation
+  */
 
     class Regex
     {
     public:
         /* ========================================================================
-         * Constructors / Destructor
-         * ========================================================================
-         */
+      * Constructors / Destructor
+      * ========================================================================
+      */
 
         /**
-         * @brief Default constructor. Initializes an empty Regex object.
-         * The regex is not compiled until compile() is called.
-         */
+      * @brief Default constructor. Initializes an empty Regex object.
+      * The regex is not compiled until compile() is called.
+      */
         Regex() noexcept
             : re_(nullptr)
         {
         }
 
         /**
-         * @brief Constructs and compiles a Regex object from a pattern and options.
-         *
-         * Supports option string IDs such as "icase", "multiline", "dotall",
-         * "ungreedy", "anchored", "extended", and "global". The pattern is compiled
-         * into a bytecode VM supporting literals, '.', '^', '$', character classes [...],
-         * escape sequences (\d, \D, \s, \S, \w, \W, \b, \B), and quantifiers (*, +, ?).
-         * Throws std::runtime_error if compilation fails.
-         *
-         * @param pattern Regular expression pattern.
-         * @param options Optional vector of option strings.
-         */
+      * @brief Constructs and compiles a Regex object from a pattern and options.
+      *
+      * Supports option string IDs such as "icase", "multiline", "dotall",
+      * "ungreedy", "anchored", "extended", and "global". The pattern is compiled
+      * into a bytecode VM supporting literals, '.', '^', '$', character classes [...],
+      * escape sequences (\d, \D, \s, \S, \w, \W, \b, \B), and quantifiers (*, +, ?).
+      * Throws std::runtime_error if compilation fails.
+      *
+      * @param pattern Regular expression pattern.
+      * @param options Optional vector of option strings.
+      */
         explicit Regex(
             const std::string &pattern,
             const std::vector<std::string> &options = {})
@@ -196,20 +196,20 @@ namespace fossil::io
         }
 
         /**
-         * @brief Deleted copy constructor. Regex objects are non-copyable.
-         */
+      * @brief Deleted copy constructor. Regex objects are non-copyable.
+      */
         Regex(const Regex &) = delete;
 
         /**
-         * @brief Deleted copy assignment operator. Regex objects are non-copyable.
-         */
+      * @brief Deleted copy assignment operator. Regex objects are non-copyable.
+      */
         Regex &operator=(const Regex &) = delete;
 
         /**
-         * @brief Move constructor. Transfers ownership of the compiled regex.
-         *
-         * @param other Regex object to move from.
-         */
+      * @brief Move constructor. Transfers ownership of the compiled regex.
+      *
+      * @param other Regex object to move from.
+      */
         Regex(Regex &&other) noexcept
             : re_(other.re_)
         {
@@ -217,11 +217,11 @@ namespace fossil::io
         }
 
         /**
-         * @brief Move assignment operator. Transfers ownership of the compiled regex.
-         *
-         * @param other Regex object to move from.
-         * @return Reference to this object.
-         */
+      * @brief Move assignment operator. Transfers ownership of the compiled regex.
+      *
+      * @param other Regex object to move from.
+      * @return Reference to this object.
+      */
         Regex &operator=(Regex &&other) noexcept
         {
             if (this != &other)
@@ -234,30 +234,30 @@ namespace fossil::io
         }
 
         /**
-         * @brief Destructor. Frees the compiled regex object if present.
-         */
+      * @brief Destructor. Frees the compiled regex object if present.
+      */
         ~Regex()
         {
             reset();
         }
 
         /* ========================================================================
-         * Compile & Destroy
-         * ========================================================================
-         */
+      * Compile & Destroy
+      * ========================================================================
+      */
 
         /**
-         * @brief Compiles the given pattern and options into a regex object.
-         *
-         * Supports option string IDs such as "icase", "multiline", "dotall",
-         * "ungreedy", "anchored", "extended", and "global". The pattern is compiled
-         * into a bytecode VM supporting literals, '.', '^', '$', character classes [...],
-         * escape sequences (\d, \D, \s, \S, \w, \W, \b, \B), and quantifiers (*, +, ?).
-         * Throws std::runtime_error if compilation fails.
-         *
-         * @param pattern Regular expression pattern.
-         * @param options Optional vector of option strings.
-         */
+      * @brief Compiles the given pattern and options into a regex object.
+      *
+      * Supports option string IDs such as "icase", "multiline", "dotall",
+      * "ungreedy", "anchored", "extended", and "global". The pattern is compiled
+      * into a bytecode VM supporting literals, '.', '^', '$', character classes [...],
+      * escape sequences (\d, \D, \s, \S, \w, \W, \b, \B), and quantifiers (*, +, ?).
+      * Throws std::runtime_error if compilation fails.
+      *
+      * @param pattern Regular expression pattern.
+      * @param options Optional vector of option strings.
+      */
         void compile(
             const std::string &pattern,
             const std::vector<std::string> &options = {})
@@ -289,18 +289,18 @@ namespace fossil::io
         }
 
         /**
-         * @brief Checks if the regex object is compiled.
-         *
-         * @return true if compiled, false otherwise.
-         */
+      * @brief Checks if the regex object is compiled.
+      *
+      * @return true if compiled, false otherwise.
+      */
         bool is_compiled() const noexcept
         {
             return re_ != nullptr;
         }
 
         /**
-         * @brief Frees the compiled regex object and resets the internal pointer.
-         */
+      * @brief Frees the compiled regex object and resets the internal pointer.
+      */
         void reset() noexcept
         {
             if (re_)
@@ -311,22 +311,22 @@ namespace fossil::io
         }
 
         /* ========================================================================
-         * Matching
-         * ========================================================================
-         */
+      * Matching
+      * ========================================================================
+      */
 
         /**
-         * @brief Checks if the regex matches the given text.
-         *
-         * Executes the compiled regex against input text using a bytecode VM,
-         * supporting options such as "icase", "multiline", "dotall", "ungreedy",
-         * and "anchored". The VM supports literals, '.', '^', '$', character classes,
-         * escape sequences (\d, \s, \w, \b), and quantifiers (*, +, ?).
-         *
-         * @param text Input text to match against.
-         * @return true if match found, false otherwise.
-         * @throws std::logic_error if regex is not compiled.
-         */
+      * @brief Checks if the regex matches the given text.
+      *
+      * Executes the compiled regex against input text using a bytecode VM,
+      * supporting options such as "icase", "multiline", "dotall", "ungreedy",
+      * and "anchored". The VM supports literals, '.', '^', '$', character classes,
+      * escape sequences (\d, \s, \w, \b), and quantifiers (*, +, ?).
+      *
+      * @param text Input text to match against.
+      * @return true if match found, false otherwise.
+      * @throws std::logic_error if regex is not compiled.
+      */
         bool match(const std::string &text)
         {
             ensure_compiled();
@@ -342,17 +342,17 @@ namespace fossil::io
         }
 
         /**
-         * @brief Matches the regex against the given text and extracts capture groups.
-         *
-         * Executes the compiled regex and extracts all capture groups from a match object.
-         * The returned vector contains group strings indexed from 0. The match object
-         * is automatically freed after extraction.
-         *
-         * @param text Input text to match against.
-         * @param groups Output vector to receive capture group strings.
-         * @return true if match found, false otherwise.
-         * @throws std::logic_error if regex is not compiled.
-         */
+      * @brief Matches the regex against the given text and extracts capture groups.
+      *
+      * Executes the compiled regex and extracts all capture groups from a match object.
+      * The returned vector contains group strings indexed from 0. The match object
+      * is automatically freed after extraction.
+      *
+      * @param text Input text to match against.
+      * @param groups Output vector to receive capture group strings.
+      * @return true if match found, false otherwise.
+      * @throws std::logic_error if regex is not compiled.
+      */
         bool match(
             const std::string &text,
             std::vector<std::string> &groups)
@@ -383,9 +383,9 @@ namespace fossil::io
         fossil_io_regex_t *re_;
 
         /**
-         * @brief Ensures that the regex object is compiled.
-         * Throws std::logic_error if not compiled.
-         */
+      * @brief Ensures that the regex object is compiled.
+      * Throws std::logic_error if not compiled.
+      */
         void ensure_compiled() const
         {
             if (!re_)

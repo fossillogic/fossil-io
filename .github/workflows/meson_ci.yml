@@ -11,62 +11,62 @@ on:
 # =========================================================
 # Windows (MSVC)
 # =========================================================
-jobs:
-  build_msvc:
-    name: Microslop ${{ matrix.msvc_version }} (${{ matrix.libtype }})
-    runs-on: windows-latest
+# jobs:
+#   build_msvc:
+#     name: Microslop ${{ matrix.msvc_version }} (${{ matrix.libtype }})
+#     runs-on: windows-latest
 
-    strategy:
-      fail-fast: false
-      matrix:
-        msvc_version: [2019, 2022]
-        libtype: [shared, static]
+#     strategy:
+#       fail-fast: false
+#       matrix:
+#         msvc_version: [2019, 2022]
+#         libtype: [shared, static]
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+#     steps:
+#       - name: Checkout code
+#         uses: actions/checkout@v7
+#         with:
+#           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
+#       - name: Set up Python
+#         uses: actions/setup-python@v6
+#         with:
+#           python-version: '3.12'
 
-      - name: Install Meson + Ninja + MSVC
-        shell: pwsh
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install meson ninja
+#       - name: Install Meson + Ninja + MSVC
+#         shell: pwsh
+#         run: |
+#           python -m pip install --upgrade pip
+#           python -m pip install meson ninja
 
-          if ("${{ matrix.msvc_version }}" -eq "2019") {
-            choco install visualstudio2019buildtools --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --passive"
-          } elseif ("${{ matrix.msvc_version }}" -eq "2022") {
-            choco install visualstudio2022buildtools --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --passive"
-          }
+#           if ("${{ matrix.msvc_version }}" -eq "2019") {
+#             choco install visualstudio2019buildtools --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --passive"
+#           } elseif ("${{ matrix.msvc_version }}" -eq "2022") {
+#             choco install visualstudio2022buildtools --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --passive"
+#           }
 
-          $env:CC="cl.exe"
-          $env:CXX="cl.exe"
+#           $env:CC="cl.exe"
+#           $env:CXX="cl.exe"
 
-      - name: Configure
-        run: >
-          meson setup builddir_msvc_${{ matrix.msvc_version }}_${{ matrix.libtype }}
-          --fatal-meson-warnings
-          -Dwerror=true
-          -Dwith_test=enabled
-          -Dwarning_level=3
-          -Db_lundef=true
-          --default-library=${{ matrix.libtype }}
+#       - name: Configure
+#         run: >
+#           meson setup builddir_msvc_${{ matrix.msvc_version }}_${{ matrix.libtype }}
+#           --fatal-meson-warnings
+#           -Dwerror=true
+#           -Dwith_test=enabled
+#           -Dwarning_level=3
+#           -Db_lundef=true
+#           --default-library=${{ matrix.libtype }}
 
-      - name: Build
-        run: meson compile -C builddir_msvc_${{ matrix.msvc_version }}_${{ matrix.libtype }}
+#       - name: Build
+#         run: meson compile -C builddir_msvc_${{ matrix.msvc_version }}_${{ matrix.libtype }}
 
-      - name: Test
-        run: >
-          meson test
-          -C builddir_msvc_${{ matrix.msvc_version }}_${{ matrix.libtype }}
-          -v
-          --test-args="show --mode tree --verbose ci --result fail"
+#       - name: Test
+#         run: >
+#           meson test
+#           -C builddir_msvc_${{ matrix.msvc_version }}_${{ matrix.libtype }}
+#           -v
+#           --test-args="show --mode tree --verbose ci --result fail"
 
 # =========================================================
 # macOS

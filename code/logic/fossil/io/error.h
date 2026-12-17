@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #ifndef FOSSIL_IO_ERROR_H
 #define FOSSIL_IO_ERROR_H
@@ -36,7 +36,7 @@ extern "C"
  * ==============================================================================
  *
  * OVERVIEW
- * --------
+  *--------
  * The Fossil IO error code system provides a unified, extensible, and ABI-stable
  * catalogue of symbolic error identifiers for all Fossil IO and dependent subsystems.
  * Each error condition is represented by a canonical string of the form:
@@ -62,7 +62,7 @@ extern "C"
  * ==============================================================================
  *
  * 1. Error Code Table
- * -------------------
+  *-------------------
  * All valid error codes are listed in a single, ordered array:
  *
  *   static const char *fossil_error_codes[] = { ... };
@@ -71,26 +71,26 @@ extern "C"
  * truncated; new codes are appended only.
  *
  * 2. Error Code Lookup
- * --------------------
- * - fossil_io_code(const char *error_code):
+  *--------------------
+  *- fossil_io_code(const char *error_code):
  *     Returns the integer index of the error code in fossil_error_codes[], or -1
  *     if not found. This index is stable and can be used for switch-case logic,
  *     compact storage, or serialization.
  *
- * - fossil_io_what(const char *error_code):
+  *- fossil_io_what(const char *error_code):
  *     Returns a human-readable message describing the error condition. Each code
  *     maps to a set of message variants (see below). The returned string is a
  *     constant literal and must not be freed.
  *
  * 3. Message Variants
- * -------------------
+  *-------------------
  * Each error code may have multiple descriptive message variants. The implementation
  * may select a variant deterministically or randomly to reduce log monotony and
  * improve diagnostics. The symbolic error code remains the single source of truth.
  *
  * 4. Error Reporting
- * ------------------
- * - fossil_io_error(const char *format, ...):
+  *------------------
+  *- fossil_io_error(const char *format, ...):
  *     Formats and prints an error message to stderr. Recommended usage is to
  *     include both the symbolic code and the human-readable message:
  *
@@ -280,10 +280,10 @@ extern "C"
  * ==============================================================================
  * EXTENSIBILITY
  * ==============================================================================
- * - New error codes may be appended at any time.
- * - Future extensions may include enums, bitmask traits, localization, or structured
+  *- New error codes may be appended at any time.
+  *- Future extensions may include enums, bitmask traits, localization, or structured
  *   error objects, all keyed off the symbolic code.
- * - The symbolic code is the single source of truth for error identity.
+  *- The symbolic code is the single source of truth for error identity.
  *
  * ==============================================================================
  */
@@ -339,8 +339,8 @@ namespace fossil::io
         Error() = delete; // static-only utility class
 
         /**
-         * Report an error using printf-style formatting.
-         */
+      * Report an error using printf-style formatting.
+      */
         static void report(const char *format, ...) noexcept
         {
             va_list args;
@@ -350,38 +350,38 @@ namespace fossil::io
         }
 
         /**
-         * Retrieve the symbolic name for an error code.
-         *
-         * Example: "system.ok", "io.read", "memory.alloc"
-         */
+      * Retrieve the symbolic name for an error code.
+      *
+      * Example: "system.ok", "io.read", "memory.alloc"
+      */
         static const char *what(const char *error_code) noexcept
         {
             return fossil_io_what(error_code);
         }
 
         /**
-         * Convenience overload for std::string.
-         */
+      * Convenience overload for std::string.
+      */
         static const char *what(const std::string &error_code) noexcept
         {
             return fossil_io_what(error_code.c_str());
         }
 
         /**
-         * Retrieve the numeric error code ID for a symbolic error code.
-         *
-         * @param error_code The symbolic error code string (e.g., "io.read").
-         * @return A non-negative integer error ID on success,
-         *         or -1 if the error code is NULL or unrecognized.
-         */
+      * Retrieve the numeric error code ID for a symbolic error code.
+      *
+      * @param error_code The symbolic error code string (e.g., "io.read").
+      * @return A non-negative integer error ID on success,
+      *         or -1 if the error code is NULL or unrecognized.
+      */
         static int code(const char *error_code) noexcept
         {
             return fossil_io_code(error_code);
         }
 
         /**
-         * Convenience overload for std::string.
-         */
+      * Convenience overload for std::string.
+      */
         static int code(const std::string &error_code) noexcept
         {
             return fossil_io_code(error_code.c_str());

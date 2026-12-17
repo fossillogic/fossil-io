@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include "fossil/io/cipher.h"
 #include "fossil/io/cstring.h"
@@ -30,18 +30,18 @@
 #include <ctype.h>
 #include <stdio.h>
 
-/* ------------------------------------------------------------------------- */
-/* Cipher handler signature                                                   */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Cipher handler signature                                                */
+/**------------------------------------------------------------------------- */
 
 typedef char *(*cipher_fn)(
     const char *text,
     int decode);
 
-/* ------------------------------------------------------------------------- */
-/* Forward declarations for cipher implementations                            */
-/* (actual cipher logic can live elsewhere or be filled in later)             */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Forward declarations for cipher implementations                         */
+/* (actual cipher logic can live elsewhere or be filled in later)          */
+/**------------------------------------------------------------------------- */
 
 static char *cipher_caesar(const char *text, int decode);
 static char *cipher_vigenere(const char *text, int decode);
@@ -56,9 +56,9 @@ static char *cipher_leet(const char *text, int decode);
 static char *cipher_rot13(const char *text, int decode);
 static char *cipher_atbash(const char *text, int decode);
 
-/* ------------------------------------------------------------------------- */
-/* Cipher registry                                                            */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Cipher registry                                                         */
+/**------------------------------------------------------------------------- */
 
 typedef struct
 {
@@ -81,9 +81,9 @@ static const cipher_entry cipher_table[] = {
     {"atbash", cipher_atbash},
     {NULL, NULL}};
 
-/* ------------------------------------------------------------------------- */
-/* Helpers                                                                    */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Helpers                                                                 */
+/**------------------------------------------------------------------------- */
 
 static const cipher_entry *cipher_lookup(ccstring name)
 {
@@ -97,9 +97,9 @@ static const cipher_entry *cipher_lookup(ccstring name)
     return NULL;
 }
 
-/* ------------------------------------------------------------------------- */
-/* Public API                                                                 */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Public API                                                              */
+/**------------------------------------------------------------------------- */
 
 cstring fossil_io_cipher_encode(ccstring text, ccstring cipher_id)
 {
@@ -127,13 +127,13 @@ cstring fossil_io_cipher_decode(ccstring text, ccstring cipher_id)
     return result;
 }
 
-/* ------------------------------------------------------------------------- */
-/* Lookup tables and helpers for ciphers                                      */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Lookup tables and helpers for ciphers                                   */
+/**------------------------------------------------------------------------- */
 
-/* ------------------------------------------------------------------------- */
-/* Caesar Cipher                                                             */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Caesar Cipher                                                          */
+/**------------------------------------------------------------------------- */
 static cstring cipher_caesar(ccstring text, int decode)
 {
     int shift = 3;
@@ -157,9 +157,9 @@ static cstring cipher_caesar(ccstring text, int decode)
     return out;
 }
 
-/* ------------------------------------------------------------------------- */
-/* Vigenère Cipher                                                           */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Vigenère Cipher                                                        */
+/**------------------------------------------------------------------------- */
 static cstring cipher_vigenere(ccstring text, int decode)
 {
     const char *key = "KEY";
@@ -191,9 +191,9 @@ static cstring cipher_vigenere(ccstring text, int decode)
     return out;
 }
 
-/* ------------------------------------------------------------------------- */
-/* Base64                                                                    */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Base64                                                                 */
+/**------------------------------------------------------------------------- */
 static const char b64_table[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -287,9 +287,9 @@ static cstring cipher_base64(ccstring text, int decode)
     }
 }
 
-/* ------------------------------------------------------------------------- */
-/* Base32                                                                    */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Base32                                                                 */
+/**------------------------------------------------------------------------- */
 static const char b32_table[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 static cstring cipher_base32(ccstring text, int decode)
@@ -371,9 +371,9 @@ static cstring cipher_base32(ccstring text, int decode)
     }
 }
 
-/* ------------------------------------------------------------------------- */
-/* Binary (ASCII to binary string and back)                                  */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Binary (ASCII to binary string and back)                               */
+/**------------------------------------------------------------------------- */
 static cstring cipher_binary(ccstring text, int decode)
 {
     if (!decode)
@@ -386,9 +386,9 @@ static cstring cipher_binary(ccstring text, int decode)
         for (size_t i = 0; i < len; ++i)
         {
             for (int b = 7; b >= 0; --b)
-                *p++ = ((text[i] >> b) & 1) ? '1' : '0';
+             *p++ = ((text[i] >> b) & 1) ? '1' : '0';
         }
-        *p = '\0';
+     *p = '\0';
         return out;
     }
     else
@@ -412,9 +412,9 @@ static cstring cipher_binary(ccstring text, int decode)
     }
 }
 
-/* ------------------------------------------------------------------------- */
-/* Morse Code                                                                */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Morse Code                                                             */
+/**------------------------------------------------------------------------- */
 static const char *morse_table[36] = {
     ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---",                   // A-J
     "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-",                     // K-T
@@ -438,26 +438,26 @@ static cstring cipher_morse(ccstring text, int decode)
             {
                 const char *m = morse_table[c - 'A'];
                 while (*m)
-                    *p++ = *m++;
-                *p++ = ' ';
+                 *p++ = *m++;
+             *p++ = ' ';
             }
             else if (c >= '0' && c <= '9')
             {
                 const char *m = morse_table[26 + (c - '0')];
                 while (*m)
-                    *p++ = *m++;
-                *p++ = ' ';
+                 *p++ = *m++;
+             *p++ = ' ';
             }
             else if (isspace(c))
             {
-                *p++ = '/';
-                *p++ = ' ';
+             *p++ = '/';
+             *p++ = ' ';
             }
         }
         if (p > out)
-            *(p - 1) = '\0';
+         *(p - 1) = '\0';
         else
-            *p = '\0';
+         *p = '\0';
         return out;
     }
     else
@@ -507,9 +507,9 @@ static cstring cipher_morse(ccstring text, int decode)
     }
 }
 
-/* ------------------------------------------------------------------------- */
-/* Baconian Cipher                                                           */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Baconian Cipher                                                        */
+/**------------------------------------------------------------------------- */
 static const char *baconian_table[26] = {
     "AAAAA", "AAAAB", "AAABA", "AAABB", "AABAA", "AABAB", "AABBA", "AABBB", "ABAAA", "ABAAB",
     "ABABA", "ABABB", "ABBAA", "ABBAB", "ABBBA", "ABBBB", "BAAAA", "BAAAB", "BAABA", "BAABB",
@@ -531,14 +531,14 @@ static cstring cipher_baconian(ccstring text, int decode)
             {
                 const char *b = baconian_table[c - 'A'];
                 for (int j = 0; j < 5; ++j)
-                    *p++ = b[j];
+                 *p++ = b[j];
             }
             else if (isspace(c))
             {
-                *p++ = ' ';
+             *p++ = ' ';
             }
         }
-        *p = '\0';
+     *p = '\0';
         return out;
     }
     else
@@ -577,9 +577,9 @@ static cstring cipher_baconian(ccstring text, int decode)
     }
 }
 
-/* ------------------------------------------------------------------------- */
-/* Rail Fence Cipher                                                         */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Rail Fence Cipher                                                      */
+/**------------------------------------------------------------------------- */
 static cstring cipher_railfence(ccstring text, int decode)
 {
     int rails = 3;
@@ -655,9 +655,9 @@ static cstring cipher_railfence(ccstring text, int decode)
     return out;
 }
 
-/* ------------------------------------------------------------------------- */
-/* Haxor Cipher (hex encoding/decoding)                                      */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Haxor Cipher (hex encoding/decoding)                                   */
+/**------------------------------------------------------------------------- */
 static cstring cipher_haxor(ccstring text, int decode)
 {
     if (!decode)
@@ -691,9 +691,9 @@ static cstring cipher_haxor(ccstring text, int decode)
     }
 }
 
-/* ------------------------------------------------------------------------- */
-/* Leet Speak                                                                */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Leet Speak                                                             */
+/**------------------------------------------------------------------------- */
 static const char *leet_table[26] = {
     "4", "8", "(", "|)", "3", "|=", "6", "#", "!", "_|", "|<", "1", "|\\/|", "|\\|", "0", "|*", "0_", "|2", "5", "7", "|_|", "\\/", "\\/\\/", "><", "`/", "2"};
 
@@ -713,14 +713,14 @@ static cstring cipher_leet(ccstring text, int decode)
             {
                 const char *l = leet_table[c - 'A'];
                 while (*l)
-                    *p++ = *l++;
+                 *p++ = *l++;
             }
             else
             {
-                *p++ = text[i];
+             *p++ = text[i];
             }
         }
-        *p = '\0';
+     *p = '\0';
     }
     else
     {
@@ -734,23 +734,23 @@ static cstring cipher_leet(ccstring text, int decode)
                 size_t leet_len = fossil_io_cstring_length(leet_table[l]);
                 if (leet_len > 0 && fossil_io_cstring_compare_safe(text + i, leet_table[l], leet_len) == 0)
                 {
-                    *p++ = 'A' + l;
+                 *p++ = 'A' + l;
                     i += leet_len;
                     found = 1;
                     break;
                 }
             }
             if (!found)
-                *p++ = text[i++];
+             *p++ = text[i++];
         }
-        *p = '\0';
+     *p = '\0';
     }
     return out;
 }
 
-/* ------------------------------------------------------------------------- */
-/* ROT13                                                                     */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* ROT13                                                                  */
+/**------------------------------------------------------------------------- */
 static cstring cipher_rot13(ccstring text, int decode)
 {
     // ROT13 is symmetric: encode and decode are the same
@@ -773,9 +773,9 @@ static cstring cipher_rot13(ccstring text, int decode)
     return out;
 }
 
-/* ------------------------------------------------------------------------- */
-/* Atbash                                                                    */
-/* ------------------------------------------------------------------------- */
+/**------------------------------------------------------------------------- */
+/* Atbash                                                                 */
+/**------------------------------------------------------------------------- */
 static const char atbash_upper_table[26] = {
     'Z', 'Y', 'X', 'W', 'V', 'U', 'T', 'S', 'R', 'Q', 'P', 'O', 'N', 'M', 'L', 'K', 'J', 'I', 'H', 'G', 'F', 'E', 'D', 'C', 'B', 'A'};
 static const char atbash_lower_table[26] = {

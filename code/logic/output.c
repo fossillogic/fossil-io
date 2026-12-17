@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include "fossil/io/output.h"
 #include "fossil/io/cstring.h"
@@ -605,7 +605,7 @@ void fossil_io_print_with_attributes(ccstring str)
 
             if (comma)
             {
-                *comma = '\0';
+             *comma = '\0';
                 if (FOSSIL_IO_COLOR_ENABLE && *bg)
                     fossil_io_apply_bg_color(bg);
                 if (*(comma + 1))
@@ -626,7 +626,7 @@ void fossil_io_print_with_attributes(ccstring str)
             char *comma = strchr(attributes, ',');
             if (comma)
             {
-                *comma = '\0';
+             *comma = '\0';
                 if (FOSSIL_IO_COLOR_ENABLE && *attributes)
                     fossil_io_apply_color(attributes);
                 if (*(comma + 1))
@@ -710,8 +710,8 @@ static int fossil_io_format_append(
     size_t copy_length = length < available ? length : available;
     if (copy_length > 0)
         memcpy(buffer + *written, text, copy_length);
-    *written += copy_length;
-    *required += length;
+ *written += copy_length;
+ *required += length;
     return 0;
 }
 

@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -33,12 +33,9 @@
 #include <stdlib.h> // malloc, free, realpath
 #include <string.h>
 #include <time.h>
-#include <unistd.h>    // truncate, ftruncate, getcwd, chdir
-#include <limits.h>    // PATH_MAX
 #include <sys/stat.h>  // stat, mkdir
 #include <sys/types.h> // sometimes needed for mode_t
 #include <errno.h>     // optional, if checking errors
-#include <fcntl.h>     // open, O_* flags
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -47,23 +44,32 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <fileapi.h>
-#include <sys/stat.h>
+#include <direct.h>
+#include <io.h>
+#include <fcntl.h>
+
+/* Match the POSIX names used by the shared implementation on MSVC. */
+#ifndef fileno
+#define fileno(fd) _fileno(fd)
+#endif
+#ifndef fseeko
+#define fseeko(stream, offset, whence) _fseeki64((stream), (int64_t)(offset), (whence))
+#endif
+#ifndef ftello
+#define ftello(stream) _ftelli64(stream)
+#endif
 #else
-#include <sys/stat.h>
 #include <libgen.h>
 #include <unistd.h>
 #include <dirent.h>
-#include <errno.h>
 #include <utime.h>
 #include <pwd.h>
 #include <grp.h>
-#endif
+#include <fcntl.h>
 
-#ifdef _WIN32
-#include <direct.h>
-#else
-#include <unistd.h>
-#include <dirent.h>
+#if defined(__APPLE__) || defined(__linux__)
+#include <sys/errno.h>
+#endif
 #endif
 
 fossil_io_filesys_file_t *_FOSSIL_STDIN;
@@ -78,10 +84,12 @@ fossil_io_filesys_file_t *_FOSSIL_STDERR;
 
 #define FOSSIL_MERGE_CONCAT 1
 #define FOSSIL_MERGE_INTERLEAVE 2
+#define FILESYS_MAX_RECURSION_DEPTH 128
 
-/* ------------------------------------------------------------
+/**------------------------------------------------------------
  * Internal hash algorithms
- * ------------------------------------------------------------ */
+ *------------------------------------------------------------ */
+//
 
 static inline uint64_t rotl64(uint64_t x, unsigned int r)
 {
@@ -151,9 +159,10 @@ static uint64_t hash_fnv1a(FILE *f)
     return hash;
 }
 
-/* ------------------------------------------------------------
+/**------------------------------------------------------------
  * Internal utilites and platform abstractions
- * ------------------------------------------------------------ */
+ *------------------------------------------------------------ */
+//
 
 int32_t fossil_path_resolve(const char *path, char *out, size_t max_len)
 {
@@ -183,9 +192,14 @@ int32_t fossil_path_resolve(const char *path, char *out, size_t max_len)
     if (!absolute)
         return -1;
     if (path[0] == '/')
-        memcpy(absolute, path, path_len + 1);
+    {
+        for (size_t i = 0; i <= path_len; i++)
+            absolute[i] = path[i];
+    }
     else
+    {
         snprintf(absolute, capacity, "%s/%s", cwd, path);
+    }
 
     // Collapse repeated separators and dot components, and clamp .. at root.
     size_t read_pos = 0;
@@ -266,8 +280,8 @@ int32_t fossil_path_resolve(const char *path, char *out, size_t max_len)
         size_t suffix_len = strlen(suffix);
         if (resolved_len <= SIZE_MAX - suffix_len - 1 && resolved_len + suffix_len + 1 <= max_len)
         {
-            memcpy(out, resolved, resolved_len);
-            memcpy(out + resolved_len, suffix, suffix_len + 1);
+            memmove(out, resolved, resolved_len);
+            memmove(out + resolved_len, suffix, suffix_len + 1);
             result = 0;
         }
         free(resolved);
@@ -346,8 +360,10 @@ static int file_needs_update(const char *src, const char *dest)
 #endif
 }
 
-static int remove_path(const char *path)
+static int remove_path(const char *path, unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
 #if defined(_WIN32)
     WIN32_FILE_ATTRIBUTE_DATA attr;
     if (!GetFileAttributesExA(path, GetFileExInfoStandard, &attr))
@@ -355,11 +371,23 @@ static int remove_path(const char *path)
 
     if (attr.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
     {
-        char search[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(search, sizeof(search), "%s\\*", path);
+        if (attr.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+            return RemoveDirectoryA(path) ? 0 : -1;
+
+        size_t path_len = strlen(path);
+        if (path_len > SIZE_MAX - 3)
+            return -1;
+        char *search = malloc(path_len + 3);
+        if (!search)
+            return -1;
+        memcpy(search, path, path_len);
+        search[path_len] = '\\';
+        search[path_len + 1] = '*';
+        search[path_len + 2] = '\0';
 
         WIN32_FIND_DATAA fd;
         HANDLE h = FindFirstFileA(search, &fd);
+        free(search);
 
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -368,9 +396,28 @@ static int remove_path(const char *path)
                 if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
                     continue;
 
-                char full[FOSSIL_FILESYS_MAX_PATH];
-                snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
-                remove_path(full);
+                size_t name_len = strlen(fd.cFileName);
+                if (path_len > SIZE_MAX - name_len - 2)
+                {
+                    FindClose(h);
+                    return -1;
+                }
+                char *full = malloc(path_len + name_len + 2);
+                if (!full)
+                {
+                    FindClose(h);
+                    return -1;
+                }
+                memcpy(full, path, path_len);
+                full[path_len] = '\\';
+                memcpy(full + path_len + 1, fd.cFileName, name_len + 1);
+                int remove_result = remove_path(full, depth + 1);
+                free(full);
+                if (remove_result != 0)
+                {
+                    FindClose(h);
+                    return -1;
+                }
 
             } while (FindNextFileA(h, &fd));
 
@@ -405,8 +452,12 @@ static int remove_path(const char *path)
                 !strcmp(entry->d_name, ".."))
                 continue;
 
-            snprintf(full, sizeof(full), "%s/%s", path, entry->d_name);
-            remove_path(full);
+            if (snprintf(full, sizeof(full), "%s/%s", path, entry->d_name) >= (int)sizeof(full) ||
+                remove_path(full, depth + 1) != 0)
+            {
+                closedir(dir);
+                return -1;
+            }
         }
 
         closedir(dir);
@@ -423,18 +474,30 @@ static int remove_path(const char *path)
 static int mirror_recursive(
     const char *src,
     const char *dest,
-    bool delete_extras)
+    bool delete_extras,
+    unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
     /* ensure destination exists */
     fossil_io_filesys_dir_create(dest, true);
 
 #if defined(_WIN32)
 
     WIN32_FIND_DATAA fd;
-    char search[FOSSIL_FILESYS_MAX_PATH];
-    snprintf(search, sizeof(search), "%s\\*", src);
+    size_t src_len = strlen(src);
+    if (src_len > SIZE_MAX - 3)
+        return -1;
+    char *search = malloc(src_len + 3);
+    if (!search)
+        return -1;
+    memcpy(search, src, src_len);
+    search[src_len] = '\\';
+    search[src_len + 1] = '*';
+    search[src_len + 2] = '\0';
 
     HANDLE h = FindFirstFileA(search, &fd);
+    free(search);
     if (h == INVALID_HANDLE_VALUE)
         return -1;
 
@@ -443,18 +506,48 @@ static int mirror_recursive(
         if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
             continue;
 
-        char sfull[FOSSIL_FILESYS_MAX_PATH], dfull[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(sfull, sizeof(sfull), "%s\\%s", src, fd.cFileName);
-        snprintf(dfull, sizeof(dfull), "%s\\%s", dest, fd.cFileName);
-
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+        size_t name_len = strlen(fd.cFileName);
+        size_t dest_len = strlen(dest);
+        if (src_len > SIZE_MAX - name_len - 2 ||
+            dest_len > SIZE_MAX - name_len - 2)
         {
-            mirror_recursive(sfull, dfull, delete_extras);
+            FindClose(h);
+            return -1;
+        }
+        char *sfull = malloc(src_len + name_len + 2);
+        char *dfull = malloc(dest_len + name_len + 2);
+        if (!sfull || !dfull)
+        {
+            free(sfull);
+            free(dfull);
+            FindClose(h);
+            return -1;
+        }
+        memcpy(sfull, src, src_len);
+        sfull[src_len] = '\\';
+        memcpy(sfull + src_len + 1, fd.cFileName, name_len + 1);
+        memcpy(dfull, dest, dest_len);
+        dfull[dest_len] = '\\';
+        memcpy(dfull + dest_len + 1, fd.cFileName, name_len + 1);
+
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+            !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+        {
+            int mirror_result = mirror_recursive(sfull, dfull, delete_extras, depth + 1);
+            free(sfull);
+            free(dfull);
+            if (mirror_result != 0)
+            {
+                FindClose(h);
+                return -1;
+            }
         }
         else
         {
             if (file_needs_update(sfull, dfull))
                 copy_file_stream(sfull, dfull);
+            free(sfull);
+            free(dfull);
         }
 
     } while (FindNextFileA(h, &fd));
@@ -485,7 +578,11 @@ static int mirror_recursive(
 
         if (S_ISDIR(st.st_mode))
         {
-            mirror_recursive(sfull, dfull, delete_extras);
+            if (mirror_recursive(sfull, dfull, delete_extras, depth + 1) != 0)
+            {
+                closedir(dir);
+                return -1;
+            }
         }
         else if (S_ISREG(st.st_mode))
         {
@@ -503,11 +600,20 @@ static int mirror_recursive(
     {
 #if defined(_WIN32)
 
-        char search[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(search, sizeof(search), "%s\\*", dest);
+        size_t dest_len = strlen(dest);
+        if (dest_len > SIZE_MAX - 3)
+            return -1;
+        char *search = malloc(dest_len + 3);
+        if (!search)
+            return -1;
+        memcpy(search, dest, dest_len);
+        search[dest_len] = '\\';
+        search[dest_len + 1] = '*';
+        search[dest_len + 2] = '\0';
 
         WIN32_FIND_DATAA fd;
         HANDLE h = FindFirstFileA(search, &fd);
+        free(search);
 
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -516,12 +622,33 @@ static int mirror_recursive(
                 if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
                     continue;
 
-                char dfull[FOSSIL_FILESYS_MAX_PATH], sfull[FOSSIL_FILESYS_MAX_PATH];
-                snprintf(dfull, sizeof(dfull), "%s\\%s", dest, fd.cFileName);
-                snprintf(sfull, sizeof(sfull), "%s\\%s", src, fd.cFileName);
+                size_t name_len = strlen(fd.cFileName);
+                if (dest_len > SIZE_MAX - name_len - 2 ||
+                    src_len > SIZE_MAX - name_len - 2)
+                {
+                    FindClose(h);
+                    return -1;
+                }
+                char *dfull = malloc(dest_len + name_len + 2);
+                char *sfull = malloc(src_len + name_len + 2);
+                if (!dfull || !sfull)
+                {
+                    free(dfull);
+                    free(sfull);
+                    FindClose(h);
+                    return -1;
+                }
+                memcpy(dfull, dest, dest_len);
+                dfull[dest_len] = '\\';
+                memcpy(dfull + dest_len + 1, fd.cFileName, name_len + 1);
+                memcpy(sfull, src, src_len);
+                sfull[src_len] = '\\';
+                memcpy(sfull + src_len + 1, fd.cFileName, name_len + 1);
 
                 if (GetFileAttributesA(sfull) == INVALID_FILE_ATTRIBUTES)
-                    remove_path(dfull);
+                    remove_path(dfull, depth + 1);
+                free(dfull);
+                free(sfull);
 
             } while (FindNextFileA(h, &fd));
 
@@ -546,7 +673,7 @@ static int mirror_recursive(
                 snprintf(sfull, sizeof(sfull), "%s/%s", src, entry->d_name);
 
                 if (access(sfull, F_OK) != 0)
-                    remove_path(dfull);
+                    remove_path(dfull, depth + 1);
             }
 
             closedir(dir2);
@@ -571,8 +698,11 @@ static int dedup_walk(
     const char *path,
     bool recursive,
     dedup_entry_t *table,
-    size_t *count)
+    size_t *count,
+    unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
 #if defined(_WIN32)
 
     WIN32_FIND_DATAA fd;
@@ -593,8 +723,12 @@ static int dedup_walk(
 
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         {
-            if (recursive)
-                dedup_walk(full, true, table, count);
+            if (recursive && !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+                dedup_walk(full, true, table, count, depth + 1) < 0)
+            {
+                FindClose(h);
+                return -1;
+            }
             continue;
         }
 
@@ -623,8 +757,11 @@ static int dedup_walk(
 
         if (S_ISDIR(st.st_mode))
         {
-            if (recursive)
-                dedup_walk(full, true, table, count);
+            if (recursive && dedup_walk(full, true, table, count, depth + 1) < 0)
+            {
+                closedir(dir);
+                return -1;
+            }
             continue;
         }
 
@@ -677,8 +814,10 @@ static int dedup_walk(
     return 0;
 }
 
-static int remove_recursive(const char *path)
+int remove_recursive(const char *path, unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
 #if defined(_WIN32)
     WIN32_FIND_DATAA fd;
     char search[FOSSIL_FILESYS_MAX_PATH];
@@ -698,8 +837,19 @@ static int remove_recursive(const char *path)
 
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         {
-            remove_recursive(full);
-            RemoveDirectoryA(full);
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+            {
+                if (!RemoveDirectoryA(full))
+                {
+                    FindClose(h);
+                    return -1;
+                }
+            }
+            else if (remove_recursive(full, depth + 1) != 0)
+            {
+                FindClose(h);
+                return -1;
+            }
         }
         else
         {
@@ -733,8 +883,11 @@ static int remove_recursive(const char *path)
 
         if (S_ISDIR(st.st_mode))
         {
-            remove_recursive(full);
-            rmdir(full);
+            if (remove_recursive(full, depth + 1) != 0)
+            {
+                closedir(dir);
+                return -1;
+            }
         }
         else
         {
@@ -748,9 +901,10 @@ static int remove_recursive(const char *path)
 #endif
 }
 
-/* ------------------------------------------------------------
+/**------------------------------------------------------------
  * Thread / Mutex Abstraction
- * ------------------------------------------------------------ */
+ *------------------------------------------------------------ */
+//
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -770,11 +924,15 @@ static int fossil_mutex_init(fossil_io_filesys_lock_t *lock)
     if (!lock->handle)
         return -1;
 #else
-    lock->handle = malloc(sizeof(pthread_mutex_t));
+    lock->handle = calloc(1, sizeof(pthread_mutex_t));
     if (!lock->handle)
         return -1;
     if (pthread_mutex_init((pthread_mutex_t *)lock->handle, NULL) != 0)
+    {
+        free(lock->handle);
+        lock->handle = NULL;
         return -1;
+    }
 #endif
 
     lock->locked = false;
@@ -783,10 +941,15 @@ static int fossil_mutex_init(fossil_io_filesys_lock_t *lock)
 
 static int fossil_mutex_lock(fossil_io_filesys_lock_t *lock)
 {
+    if (!lock || !lock->handle)
+        return -1;
+
 #if defined(_WIN32)
-    WaitForSingleObject(lock->handle, INFINITE);
+    if (WaitForSingleObject(lock->handle, INFINITE) != WAIT_OBJECT_0)
+        return -1;
 #else
-    pthread_mutex_lock((pthread_mutex_t *)lock->handle);
+    if (pthread_mutex_lock((pthread_mutex_t *)lock->handle) != 0)
+        return -1;
 #endif
     lock->locked = true;
     return 0;
@@ -794,18 +957,24 @@ static int fossil_mutex_lock(fossil_io_filesys_lock_t *lock)
 
 static int fossil_mutex_unlock(fossil_io_filesys_lock_t *lock)
 {
+    if (!lock || !lock->handle)
+        return -1;
+
 #if defined(_WIN32)
-    ReleaseMutex(lock->handle);
+    if (!ReleaseMutex(lock->handle))
+        return -1;
 #else
-    pthread_mutex_unlock((pthread_mutex_t *)lock->handle);
+    if (pthread_mutex_unlock((pthread_mutex_t *)lock->handle) != 0)
+        return -1;
 #endif
     lock->locked = false;
     return 0;
 }
 
-/* ------------------------------------------------------------
+/**------------------------------------------------------------
  * General Filesystem Operations
- * ------------------------------------------------------------ */
+ *------------------------------------------------------------ */
+//
 
 static void fossil_generate_id(const char *path, char *out, size_t len)
 {
@@ -1026,7 +1195,7 @@ int32_t fossil_io_filesys_remove(const char *path, bool recursive)
         if (!recursive)
             return RemoveDirectoryA(path) ? 0 : -1;
 
-        return remove_recursive(path);
+        return remove_path(path, 0);
     }
     else
     {
@@ -1044,13 +1213,45 @@ int32_t fossil_io_filesys_remove(const char *path, bool recursive)
         if (!recursive)
             return rmdir(path);
 
-        return remove_recursive(path);
+        return remove_path(path, 0);
     }
     else
     {
         return unlink(path);
     }
 
+#endif
+}
+
+int32_t fossil_io_filesys_file_exists(const char *path)
+{
+    if (!path)
+        return -1;
+
+#if defined(_WIN32)
+    DWORD attr = GetFileAttributesA(path);
+    if (attr == INVALID_FILE_ATTRIBUTES)
+    {
+        DWORD error = GetLastError();
+        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)
+            return 0;
+        return -1;
+    }
+
+    if (attr & FILE_ATTRIBUTE_DIRECTORY)
+        return 0;
+
+    return 1;
+#else
+    struct stat st;
+    if (lstat(path, &st) != 0)
+    {
+        if (errno == ENOENT || errno == ENOTDIR)
+            return 0;
+        return -1;
+    }
+
+    return S_ISREG(st.st_mode) ? 1 : 0;
 #endif
 }
 
@@ -1117,8 +1318,22 @@ int32_t fossil_io_filesys_swap(const char *path1, const char *path2)
     if (!path1 || !path2)
         return -1;
 
+    /* A self-swap is not a swap; leave the file untouched and report failure. */
+    if (strcmp(path1, path2) == 0)
+        return -1;
+
+    struct stat st;
+    if (stat(path1, &st) != 0 || stat(path2, &st) != 0)
+        return -1;
+
     char tmp[FOSSIL_FILESYS_MAX_PATH];
-    snprintf(tmp, sizeof(tmp), "%s.swap.tmp", path1);
+    int tmp_len = snprintf(tmp, sizeof(tmp), "%s.swap.tmp", path1);
+    if (tmp_len < 0 || (size_t)tmp_len >= sizeof(tmp))
+        return -1;
+
+    /* Do not overwrite an existing file while staging the swap. */
+    if (stat(tmp, &st) == 0 || errno != ENOENT)
+        return -1;
 
     /* Step 1: path1 -> tmp */
     if (rename(path1, tmp) != 0)
@@ -1150,15 +1365,16 @@ int32_t fossil_io_filesys_deduplicate(const char *path, bool recursive)
 
     dedup_entry_t table[DEDUP_MAX];
     size_t count = 0;
-    int removed = 0;
 
-#if defined(_WIN32)
-    removed += dedup_walk(path, recursive, table, &count);
-#else
-    removed += dedup_walk(path, recursive, table, &count);
-#endif
+    /*
+     * deduplicate reports success/failure, not the number of removed files.
+     * The walk helper may return a removal count, while this public API
+     * follows the filesystem convention: 0 on success and -1 on failure.
+     */
+    if (dedup_walk(path, recursive, table, &count, 0) < 0)
+        return -1;
 
-    return removed;
+    return 0;
 }
 
 int32_t fossil_io_filesys_stat(const char *path, fossil_io_filesys_obj_t *obj)
@@ -1176,6 +1392,186 @@ int32_t fossil_io_filesys_stat(const char *path, fossil_io_filesys_obj_t *obj)
 
     return 0;
 }
+
+static int filesys_pattern_match(const char *pattern, const char *text)
+{
+    const char *star = NULL;
+    const char *retry = NULL;
+
+    while (*text)
+    {
+        if (*pattern == '?' || *pattern == *text)
+        {
+            pattern++;
+            text++;
+        }
+        else if (*pattern == '*')
+        {
+            star = pattern++;
+            retry = text;
+        }
+        else if (star)
+        {
+            pattern = star + 1;
+            text = ++retry;
+        }
+        else
+        {
+            return 0;
+        }
+    }
+
+    while (*pattern == '*')
+        pattern++;
+    return *pattern == '\0';
+}
+
+static int filesys_search_walk(const char *path, const char *pattern,
+                               bool recursive, fossil_io_filesys_obj_t *results,
+                               size_t max_results, size_t *out_count)
+{
+#if defined(_WIN32)
+    WIN32_FIND_DATAA entry;
+    char search[FOSSIL_FILESYS_MAX_PATH];
+    int n = snprintf(search, sizeof(search), "%s\\*", path);
+    if (n < 0 || (size_t)n >= sizeof(search))
+        return -1;
+
+    HANDLE handle = FindFirstFileA(search, &entry);
+    if (handle == INVALID_HANDLE_VALUE)
+        return -1;
+
+    int rc = 0;
+    do
+    {
+        if (!strcmp(entry.cFileName, ".") || !strcmp(entry.cFileName, ".."))
+            continue;
+
+        char full[FOSSIL_FILESYS_MAX_PATH];
+        n = snprintf(full, sizeof(full), "%s\\%s", path, entry.cFileName);
+        if (n < 0 || (size_t)n >= sizeof(full))
+        {
+            rc = -1;
+            break;
+        }
+
+        if (filesys_pattern_match(pattern, entry.cFileName) ||
+            filesys_pattern_match(pattern, full))
+        {
+            if (*out_count >= max_results ||
+                fossil_io_filesys_stat(full, &results[*out_count]) != 0)
+            {
+                rc = -1;
+                break;
+            }
+            (*out_count)++;
+            if (*out_count == max_results)
+                break;
+        }
+
+        if (recursive && (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+            !(entry.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+        {
+            rc = filesys_search_walk(full, pattern, true, results,
+                                     max_results, out_count);
+            if (rc != 0 || *out_count == max_results)
+                break;
+        }
+    } while (FindNextFileA(handle, &entry));
+
+    FindClose(handle);
+    return rc;
+#else
+    DIR *dir = opendir(path);
+    if (!dir)
+        return -1;
+
+    int rc = 0;
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, ".."))
+            continue;
+
+        char full[PATH_MAX];
+        int n = snprintf(full, sizeof(full), "%s/%s", path, entry->d_name);
+        if (n < 0 || (size_t)n >= sizeof(full))
+        {
+            rc = -1;
+            break;
+        }
+
+        struct stat st;
+        if (lstat(full, &st) != 0)
+        {
+            rc = -1;
+            break;
+        }
+
+        if (filesys_pattern_match(pattern, entry->d_name) ||
+            filesys_pattern_match(pattern, full))
+        {
+            if (*out_count >= max_results ||
+                fossil_io_filesys_stat(full, &results[*out_count]) != 0)
+            {
+                rc = -1;
+                break;
+            }
+            (*out_count)++;
+            if (*out_count == max_results)
+                break;
+        }
+
+        if (recursive && S_ISDIR(st.st_mode))
+        {
+            rc = filesys_search_walk(full, pattern, true, results,
+                                     max_results, out_count);
+            if (rc != 0 || *out_count == max_results)
+                break;
+        }
+    }
+
+    closedir(dir);
+    return rc;
+#endif
+}
+
+int32_t fossil_io_filesys_search(const char *path, const char *pattern, bool recursive,
+                                 fossil_io_filesys_obj_t *results, size_t max_results,
+                                 size_t *out_count)
+{
+    if (!path || !*path || !pattern || !*pattern || !out_count ||
+        (max_results > 0 && !results))
+        return -1;
+
+    *out_count = 0;
+    if (max_results == 0)
+        return 0;
+
+    return filesys_search_walk(path, pattern, recursive, results,
+                               max_results, out_count);
+}
+
+int32_t fossil_io_filesys_show(const char *path, char *output, size_t max_len)
+{
+    if (!path || !output || max_len == 0)
+        return -1;
+
+    fossil_io_filesys_obj_t obj;
+    if (fossil_io_filesys_stat(path, &obj) != 0)
+        return -1;
+
+    int n = snprintf(output, max_len, "%s: %s (%zu bytes)", obj.path,
+                     fossil_io_filesys_type_string(obj.type), obj.size);
+    if (n < 0 || (size_t)n >= max_len)
+    {
+        output[max_len - 1] = '\0';
+        return -1;
+    }
+    return 0;
+}
+
+//
 
 int32_t fossil_io_filesys_file_format(const char *path, char *format_out, size_t max_len)
 {
@@ -1716,7 +2112,9 @@ int32_t fossil_io_filesys_file_hash(
             return -1;
         }
 
-        memcpy(hash_out, &h, sizeof(uint64_t));
+        const unsigned char *h_bytes = (const unsigned char *)&h;
+        for (size_t i = 0; i < sizeof(uint64_t); ++i)
+            hash_out[i] = h_bytes[i];
     }
     else
     {
@@ -1772,6 +2170,184 @@ int32_t fossil_io_filesys_file_merge(
     fclose(b);
     fclose(out);
     return 0;
+}
+
+/**
+ * @brief Create a backup copy of a file.
+ *
+ * @param path Path to the file to back up
+ * @param backup_path Path for the backup copy
+ * @param preserve_meta Preserve permissions and timestamps
+ * @return 0 on success, negative error code on failure
+ */
+static int copy_file_metadata(const char *src, const char *dest)
+{
+#if defined(_WIN32)
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    if (!GetFileAttributesExA(src, GetFileExInfoStandard, &data))
+        return -1;
+
+    HANDLE file = CreateFileA(dest, FILE_WRITE_ATTRIBUTES,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+        return -1;
+
+    int result = SetFileTime(file, NULL, &data.ftLastAccessTime, &data.ftLastWriteTime) ? 0 : -1;
+    CloseHandle(file);
+    return result;
+#else
+    struct stat st;
+    if (stat(src, &st) != 0 || chmod(dest, st.st_mode) != 0)
+        return -1;
+
+    struct utimbuf times;
+    times.actime = st.st_atime;
+    times.modtime = st.st_mtime;
+    return utime(dest, &times);
+#endif
+}
+
+int32_t fossil_io_filesys_file_backup(const char *path, const char *backup_path, bool preserve_meta)
+{
+    if (!path || !backup_path || !*path || !*backup_path)
+        return -1;
+
+    if (fossil_io_filesys_copy(path, backup_path, preserve_meta) != 0)
+        return -1;
+    if (preserve_meta && copy_file_metadata(path, backup_path) != 0)
+        return -1;
+    return 0;
+}
+
+/**
+ * @brief Restore a file from a backup copy.
+ *
+ * @param backup_path Path to the backup copy
+ * @param path Path to restore (and potentially overwrite)
+ * @param preserve_meta Preserve permissions and timestamps from the backup
+ * @return 0 on success, negative error code on failure
+ */
+int32_t fossil_io_filesys_file_backup_restore(const char *backup_path, const char *path, bool preserve_meta)
+{
+    if (!backup_path || !path || !*backup_path || !*path)
+        return -1;
+
+    if (fossil_io_filesys_copy(backup_path, path, preserve_meta) != 0)
+        return -1;
+    if (preserve_meta && copy_file_metadata(backup_path, path) != 0)
+        return -1;
+    return 0;
+}
+
+/**
+ * @brief Recover a file from its most recent available backup.
+ *
+ * @param path Path of the file to recover
+ * @param backup_dir Directory containing backups for the file
+ * @param preserve_meta Preserve permissions and timestamps from the backup
+ * @return 0 on success, negative error code on failure
+ */
+static const char *filesys_basename(const char *path)
+{
+    const char *base = path;
+    for (const char *p = path; *p; ++p)
+    {
+        if (*p == '/' || *p == '\\')
+            base = p + 1;
+    }
+    return base;
+}
+
+static int is_file_backup_name(const char *name, const char *base)
+{
+    size_t len = strlen(base);
+    if (strncmp(name, base, len) != 0 || name[len] != '.')
+        return 0;
+
+    const char *suffix = name + len + 1;
+    size_t suffix_len = strlen(suffix);
+    if (strncmp(suffix, "bak", 3) == 0 || strncmp(suffix, "backup", 6) == 0)
+        return 1;
+    return suffix_len > 4 && strcmp(suffix + suffix_len - 4, ".bak") == 0;
+}
+
+int32_t fossil_io_filesys_file_recover(const char *path, const char *backup_dir, bool preserve_meta)
+{
+    if (!path || !backup_dir || !*path || !*backup_dir)
+        return -1;
+
+    const char *base = filesys_basename(path);
+    if (!*base)
+        return -1;
+
+    char newest[FOSSIL_FILESYS_MAX_PATH] = "";
+    time_t newest_time = (time_t)0;
+    int found = 0;
+
+#if defined(_WIN32)
+    char search[FOSSIL_FILESYS_MAX_PATH];
+    int n = snprintf(search, sizeof(search), "%s\\*", backup_dir);
+    if (n < 0 || (size_t)n >= sizeof(search))
+        return -1;
+
+    WIN32_FIND_DATAA entry;
+    HANDLE handle = FindFirstFileA(search, &entry);
+    if (handle == INVALID_HANDLE_VALUE)
+        return -1;
+    do
+    {
+        if ((entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
+            !is_file_backup_name(entry.cFileName, base))
+            continue;
+
+        char candidate[FOSSIL_FILESYS_MAX_PATH];
+        n = snprintf(candidate, sizeof(candidate), "%s\\%s", backup_dir, entry.cFileName);
+        if (n < 0 || (size_t)n >= sizeof(candidate))
+            continue;
+        struct stat st;
+        if (stat(candidate, &st) == 0 && (!found || st.st_mtime > newest_time))
+        {
+            strcpy(newest, candidate);
+            newest_time = st.st_mtime;
+            found = 1;
+        }
+    } while (FindNextFileA(handle, &entry));
+    FindClose(handle);
+#else
+    DIR *dir = opendir(backup_dir);
+    if (!dir)
+        return -1;
+
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (!is_file_backup_name(entry->d_name, base))
+            continue;
+
+        char candidate[FOSSIL_FILESYS_MAX_PATH];
+        size_t dir_len = strlen(backup_dir);
+        int n = snprintf(candidate, sizeof(candidate), "%s%s%s", backup_dir,
+                         (dir_len > 0 && backup_dir[dir_len - 1] == '/') ? "" : "/",
+                         entry->d_name);
+        if (n < 0 || (size_t)n >= sizeof(candidate))
+            continue;
+
+        struct stat st;
+        if (lstat(candidate, &st) == 0 && S_ISREG(st.st_mode) &&
+            (!found || st.st_mtime > newest_time))
+        {
+            strcpy(newest, candidate);
+            newest_time = st.st_mtime;
+            found = 1;
+        }
+    }
+    closedir(dir);
+#endif
+
+    if (!found)
+        return -1;
+    return fossil_io_filesys_file_backup_restore(newest, path, preserve_meta);
 }
 
 int32_t fossil_io_filesys_file_split(
@@ -2107,13 +2683,13 @@ int32_t fossil_io_filesys_dir_create(const char *path, bool recursive)
     {
         if (*p == '/' || *p == '\\')
         {
-            *p = '\0';
+         *p = '\0';
 #if defined(_WIN32)
             _mkdir(tmp);
 #else
             mkdir(tmp, 0755);
 #endif
-            *p = PATH_SEP;
+         *p = PATH_SEP;
         }
     }
 
@@ -2137,7 +2713,7 @@ int32_t fossil_io_filesys_dir_list(
     if (!path || !entries || !out_count)
         return -1;
 
-    *out_count = 0;
+ *out_count = 0;
 
 #if defined(_WIN32)
 
@@ -2201,8 +2777,12 @@ int32_t fossil_io_filesys_dir_list(
 static int dir_walk_internal(
     const char *path,
     int (*callback)(const fossil_io_filesys_obj_t *, void *),
-    void *user_data)
+    void *user_data,
+    unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
+
     fossil_io_filesys_obj_t obj;
     memset(&obj, 0, sizeof(obj));
 
@@ -2221,7 +2801,9 @@ static int dir_walk_internal(
 
     WIN32_FIND_DATAA fd;
     char search[FOSSIL_FILESYS_MAX_PATH];
-    snprintf(search, sizeof(search), "%s\\*", path);
+    int n = snprintf(search, sizeof(search), "%s\\*", path);
+    if (n < 0 || (size_t)n >= sizeof(search))
+        return -1;
 
     HANDLE h = FindFirstFileA(search, &fd);
     if (h == INVALID_HANDLE_VALUE)
@@ -2233,9 +2815,14 @@ static int dir_walk_internal(
             continue;
 
         char full[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
+        n = snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
+        if (n < 0 || (size_t)n >= sizeof(full))
+        {
+            FindClose(h);
+            return -1;
+        }
 
-        rc = dir_walk_internal(full, callback, user_data);
+        rc = dir_walk_internal(full, callback, user_data, depth + 1);
         if (rc != 0)
         {
             FindClose(h);
@@ -2266,7 +2853,7 @@ static int dir_walk_internal(
         char full[512];
         snprintf(full, sizeof(full), "%s/%s", path, entry->d_name);
 
-        rc = dir_walk_internal(full, callback, user_data);
+        rc = dir_walk_internal(full, callback, user_data, depth + 1);
         if (rc != 0)
         {
             closedir(dir);
@@ -2281,6 +2868,145 @@ static int dir_walk_internal(
     return 0;
 }
 
+/**
+ * @brief Check whether a directory contains no entries.
+ *
+ * @param path Path to the directory
+ * @return 1 if empty, 0 if not empty, negative on error
+ */
+int32_t fossil_io_filesys_dir_is_empty(const char *path)
+{
+    if (!path || !*path)
+        return -1;
+
+#if defined(_WIN32)
+    DWORD attr = GetFileAttributesA(path);
+    if (attr == INVALID_FILE_ATTRIBUTES || !(attr & FILE_ATTRIBUTE_DIRECTORY))
+        return -1;
+
+    char search[FOSSIL_FILESYS_MAX_PATH];
+    snprintf(search, sizeof(search), "%s\\*", path);
+
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(search, &fd);
+    if (h == INVALID_HANDLE_VALUE)
+        return -1;
+
+    do
+    {
+        if (strcmp(fd.cFileName, ".") != 0 &&
+            strcmp(fd.cFileName, "..") != 0)
+        {
+            FindClose(h);
+            return 0;
+        }
+    } while (FindNextFileA(h, &fd));
+
+    FindClose(h);
+    return 1;
+#else
+    DIR *dir = opendir(path);
+    if (!dir)
+        return -1;
+
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (strcmp(entry->d_name, ".") != 0 &&
+            strcmp(entry->d_name, "..") != 0)
+        {
+            closedir(dir);
+            return 0;
+        }
+    }
+
+    if (errno != 0)
+    {
+        closedir(dir);
+        return -1;
+    }
+
+    closedir(dir);
+    return 1;
+#endif
+}
+
+/**
+ * @brief Remove a directory.
+ *
+ * @param path Path to the directory to remove
+ * @param recursive Recursively remove its contents
+ * @return 0 on success, negative error code on failure
+ */
+int32_t fossil_io_filesys_dir_remove(const char *path, bool recursive)
+{
+    if (!path || !*path)
+        return -1;
+
+#if defined(_WIN32)
+    if (!recursive)
+        return RemoveDirectoryA(path) ? 0 : -1;
+
+    DWORD attr = GetFileAttributesA(path);
+    if (attr == INVALID_FILE_ATTRIBUTES)
+        return -1;
+    if (!(attr & FILE_ATTRIBUTE_DIRECTORY))
+        return -1;
+    /* The shared helper bounds recursion and removes reparse-point
+       directories without traversing their targets. */
+    return remove_path(path, 0) < 0 ? -1 : 0;
+#else
+    if (!recursive)
+        return rmdir(path) == 0 ? 0 : -1;
+
+    struct stat st;
+    if (lstat(path, &st) != 0)
+        return -1;
+    if (!S_ISDIR(st.st_mode))
+        return -1;
+
+    DIR *dir = opendir(path);
+    if (!dir)
+        return -1;
+
+    struct dirent *entry;
+    int32_t rc = 0;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, ".."))
+            continue;
+
+        char full[PATH_MAX];
+        if (snprintf(full, sizeof(full), "%s/%s", path, entry->d_name) >= (int)sizeof(full))
+        {
+            rc = -1;
+            break;
+        }
+
+        struct stat child;
+        if (lstat(full, &child) != 0)
+        {
+            rc = -1;
+            break;
+        }
+
+        if (S_ISDIR(child.st_mode))
+            rc = fossil_io_filesys_dir_remove(full, true);
+        else
+            rc = unlink(full) == 0 ? 0 : -1;
+
+        if (rc != 0)
+            break;
+    }
+
+    closedir(dir);
+
+    if (rc != 0)
+        return -1;
+    return rmdir(path) == 0 ? 0 : -1;
+#endif
+}
+
 int32_t fossil_io_filesys_dir_walk(
     const char *path,
     int (*callback)(const fossil_io_filesys_obj_t *, void *),
@@ -2289,7 +3015,7 @@ int32_t fossil_io_filesys_dir_walk(
     if (!path || !callback)
         return -1;
 
-    return dir_walk_internal(path, callback, user_data);
+    return dir_walk_internal(path, callback, user_data, 0);
 }
 
 int32_t fossil_io_filesys_dir_merge(
@@ -2386,7 +3112,7 @@ int32_t fossil_io_filesys_dir_mirror(
     if (!src || !dest)
         return -1;
 
-    return mirror_recursive(src, dest, delete_extras);
+    return mirror_recursive(src, dest, delete_extras, 0);
 }
 
 int32_t fossil_io_filesys_dir_exists(const char *path)
@@ -2685,7 +3411,7 @@ int32_t fossil_io_filesys_link_resolve(
 
         char *slash = strrchr(dir, '/');
         if (slash)
-            *slash = '\0';
+         *slash = '\0';
         else
             snprintf(dir, sizeof(dir), ".");
 
@@ -2716,7 +3442,7 @@ int32_t fossil_io_filesys_link_is_symbolic(
     if (attr == INVALID_FILE_ATTRIBUTES)
         return -1;
 
-    *is_symbolic = (attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+ *is_symbolic = (attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
     return 0;
 
 #else
@@ -2725,7 +3451,7 @@ int32_t fossil_io_filesys_link_is_symbolic(
     if (lstat(link_path, &st) != 0)
         return -1;
 
-    *is_symbolic = S_ISLNK(st.st_mode);
+ *is_symbolic = S_ISLNK(st.st_mode);
     return 0;
 
 #endif
@@ -2846,36 +3572,64 @@ static fossil_io_filesys_lock_t g_tx_lock;
 
 int32_t fossil_io_filesys_tx_init(void)
 {
+    /* Initializing an already-live lock can destroy its state or block
+       callers that are holding it.  Keep initialization idempotent. */
+    if (g_tx_lock.handle)
+        return 0;
+
     return fossil_mutex_init(&g_tx_lock);
 }
 
 int32_t fossil_io_filesys_tx_begin(void)
 {
-    if (!g_tx_lock.handle)
-        return fossil_io_filesys_tx_init();
+    int32_t rc;
 
-    return fossil_mutex_lock(&g_tx_lock);
+    rc = fossil_io_filesys_tx_init();
+    if (rc != 0)
+        return rc;
+
+    /* Nested begins must not enter a blocking lock call. */
+    if (g_tx_lock.locked)
+        return -1;
+
+    rc = fossil_mutex_lock(&g_tx_lock);
+    if (rc != 0)
+        return rc;
+
+    /* Only report the transaction as active after the lock succeeds. */
+    g_tx_lock.locked = 1;
+    return 0;
 }
 
 int32_t fossil_io_filesys_tx_commit(void)
 {
+    int32_t rc;
+
     if (!g_tx_lock.handle || !g_tx_lock.locked)
         return -1;
 
-    return fossil_mutex_unlock(&g_tx_lock);
+    rc = fossil_mutex_unlock(&g_tx_lock);
+    if (rc == 0)
+        g_tx_lock.locked = 0;
+    return rc;
 }
 
 int32_t fossil_io_filesys_tx_rollback(void)
 {
+    int32_t rc;
+
     if (!g_tx_lock.handle || !g_tx_lock.locked)
         return -1;
 
-    return fossil_mutex_unlock(&g_tx_lock);
+    rc = fossil_mutex_unlock(&g_tx_lock);
+    if (rc == 0)
+        g_tx_lock.locked = 0;
+    return rc;
 }
 
 int32_t fossil_io_filesys_tx_is_active(void)
 {
-    return (g_tx_lock.locked) ? 1 : 0;
+    return (g_tx_lock.handle && g_tx_lock.locked) ? 1 : 0;
 }
 
 /* Path / Utility Operations */
@@ -3035,11 +3789,11 @@ char *fossil_io_filesys_path_normalize(const char *path)
     for (const char *s = path; *s; ++s)
     {
         if (*s == '\\')
-            *p++ = '/';
+         *p++ = '/';
         else
-            *p++ = *s;
+         *p++ = *s;
     }
-    *p = '\0';
+ *p = '\0';
 #else
     strncpy(normalized, path, PATH_MAX - 1);
     normalized[PATH_MAX - 1] = '\0';
@@ -3085,6 +3839,74 @@ int fossil_io_filesys_set_times(const char *path, time_t accessed_at, time_t mod
 #endif
 }
 
+fossil_io_filesys_type_t fossil_io_filesys_type(const char *path)
+{
+    if (!path || !*path)
+        return FOSSIL_FILESYS_TYPE_UNKNOWN;
+
+#if defined(_WIN32)
+    DWORD attributes = GetFileAttributesA(path);
+    if (attributes == INVALID_FILE_ATTRIBUTES)
+        return FOSSIL_FILESYS_TYPE_UNKNOWN;
+
+    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
+        return FOSSIL_FILESYS_TYPE_LINK;
+
+    if (attributes & FILE_ATTRIBUTE_HIDDEN)
+        return FOSSIL_FILESYS_TYPE_HIDDEN;
+
+    if (attributes & FILE_ATTRIBUTE_DIRECTORY)
+        return FOSSIL_FILESYS_TYPE_DIR;
+
+    const char *base = path;
+    const char *separator = strrchr(path, '\\');
+    if (separator)
+        base = separator + 1;
+
+    if (base[0] == '.')
+        return FOSSIL_FILESYS_TYPE_HIDDEN;
+
+    const char *dot = strrchr(base, '.');
+    if (dot && (strcmp(dot, ".zip") == 0 || strcmp(dot, ".tar") == 0 ||
+                strcmp(dot, ".gz") == 0 || strcmp(dot, ".bz2") == 0 ||
+                strcmp(dot, ".7z") == 0 || strcmp(dot, ".rar") == 0))
+        return FOSSIL_FILESYS_TYPE_ARCHIVE;
+
+    return FOSSIL_FILESYS_TYPE_FILE;
+#else
+    struct stat st;
+    if (lstat(path, &st) != 0)
+        return FOSSIL_FILESYS_TYPE_UNKNOWN;
+
+    if (S_ISLNK(st.st_mode))
+        return FOSSIL_FILESYS_TYPE_LINK;
+
+    const char *base = path;
+    const char *separator = strrchr(path, '/');
+    if (separator)
+        base = separator + 1;
+
+    if (base[0] == '.' && strcmp(base, ".") != 0 && strcmp(base, "..") != 0)
+        return FOSSIL_FILESYS_TYPE_HIDDEN;
+
+    if (S_ISDIR(st.st_mode))
+        return FOSSIL_FILESYS_TYPE_DIR;
+
+    if (S_ISREG(st.st_mode))
+    {
+        const char *dot = strrchr(base, '.');
+        if (dot && (strcmp(dot, ".zip") == 0 || strcmp(dot, ".tar") == 0 ||
+                    strcmp(dot, ".gz") == 0 || strcmp(dot, ".bz2") == 0 ||
+                    strcmp(dot, ".7z") == 0 || strcmp(dot, ".rar") == 0))
+            return FOSSIL_FILESYS_TYPE_ARCHIVE;
+
+        return FOSSIL_FILESYS_TYPE_FILE;
+    }
+
+    return FOSSIL_FILESYS_TYPE_UNKNOWN;
+#endif
+}
+
 const char *fossil_io_filesys_type_string(fossil_io_filesys_type_t type)
 {
     switch (type)
@@ -3097,6 +3919,8 @@ const char *fossil_io_filesys_type_string(fossil_io_filesys_type_t type)
         return "link";
     case FOSSIL_FILESYS_TYPE_ARCHIVE:
         return "archive";
+    case FOSSIL_FILESYS_TYPE_HIDDEN:
+        return "hidden";
     default:
         return "unknown";
     }
