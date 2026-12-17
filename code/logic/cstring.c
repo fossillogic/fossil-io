@@ -130,78 +130,87 @@ int fossil_io_cstring_money_to_string(double amount, char *output, size_t size)
     }
     setlocale(LC_NUMERIC, "");
 
+    int result = -1;
     amount = round(amount * 100.0) / 100.0; // Round to 2 decimals
 
     char temp[64];
     int written = snprintf(temp, sizeof(temp), "%.2f", fabs(amount));
-    if (written < 0 || written >= (int)sizeof(temp))
-        goto restore_locale_error;
-
-    // Determine locale decimal and thousand separators
-    struct lconv *lc = localeconv();
-    char decimal_sep = lc && lc->decimal_point ? lc->decimal_point[0] : '.';
-    char thousand_sep = lc && lc->thousands_sep ? lc->thousands_sep[0] : ',';
-
-    // Replace decimal point with locale decimal separator
-    char *dot = strchr(temp, '.');
-    if (dot)
-     *dot = decimal_sep;
-
-    int int_len = dot ? (int)(dot - temp) : (int)strlen(temp);
-    int commas = (int_len - 1) / 3;
-    size_t decimal_len = dot ? strlen(dot) : 0;
-    size_t sign_len = amount < 0 ? 1 : 0;
-    size_t total_len = sign_len + 1 + (size_t)int_len + (size_t)commas + decimal_len;
-
-    if (total_len >= size || total_len >= 128)
-        goto restore_locale_error;
-
-    char formatted[128];
-    int fpos = 0;
-
-    if (amount < 0)
-        formatted[fpos++] = '-';
-    formatted[fpos++] = '$'; // Keep USD-style symbol
-
-    int leading = int_len % 3;
-    if (leading == 0)
-        leading = 3;
-
-    for (int i = 0; i < int_len; i++)
+    if (written >= 0 && written < (int)sizeof(temp))
     {
-        formatted[fpos++] = temp[i];
-        if ((i + 1) % leading == 0 && (i + 1) < int_len)
+        // Determine locale decimal and thousand separators
+        struct lconv *lc = localeconv();
+        char decimal_sep = lc && lc->decimal_point ? lc->decimal_point[0] : '.';
+        char thousand_sep = lc && lc->thousands_sep ? lc->thousands_sep[0] : ',';
+
+        // Replace decimal point with locale decimal separator
+        char *dot = strchr(temp, '.');
+        if (dot)
+            *dot = decimal_sep;
+
+        int int_len = dot ? (int)(dot - temp) : (int)strlen(temp);
+        int separators = (int_len - 1) / 3;
+        size_t decimal_len = dot ? strlen(dot) : 0;
+        size_t sign_len = amount < 0 ? 1 : 0;
+        size_t total_len = sign_len + 1 + (size_t)int_len + (size_t)separators + decimal_len;
+
+        if (total_len < size && total_len < sizeof(temp) * 2)
         {
-            formatted[fpos++] = thousand_sep;
-            leading = 3;
+            char formatted[128];
+            int fpos = 0;
+
+            if (amount < 0)
+                formatted[fpos++] = '-';
+            formatted[fpos++] = '$'; // Keep USD-style symbol
+
+            int leading = int_len % 3;
+            if (leading == 0)
+                leading = 3;
+
+            int formatting_valid = 1;
+            for (int i = 0; i < int_len && formatting_valid; i++)
+            {
+                if (fpos >= (int)(sizeof(formatted) - 1))
+                    formatting_valid = 0;
+                if (formatting_valid)
+                {
+                    formatted[fpos++] = temp[i];
+                    if ((i + 1) % leading == 0 && (i + 1) < int_len)
+                    {
+                        if (fpos >= (int)(sizeof(formatted) - 1))
+                            formatting_valid = 0;
+                        if (formatting_valid)
+                            formatted[fpos++] = thousand_sep;
+                    }
+                }
+            }
+
+            if (formatting_valid && dot)
+            {
+                if (decimal_len <= sizeof(formatted) - (size_t)fpos - 1)
+                {
+                    memcpy(&formatted[fpos], dot, decimal_len);
+                    fpos += (int)decimal_len;
+                }
+                else
+                {
+                    formatting_valid = 0;
+                }
+            }
+
+            if (formatting_valid)
+            {
+                formatted[fpos] = '\0';
+                memcpy(output, formatted, (size_t)fpos + 1);
+                result = 0;
+            }
         }
     }
 
-    if (dot)
-    {
-        if (decimal_len > sizeof(formatted) - (size_t)fpos - 1)
-            goto restore_locale_error;
-        memcpy(&formatted[fpos], dot, decimal_len);
-        fpos += (int)decimal_len;
-    }
-
-    formatted[fpos] = '\0';
-    memcpy(output, formatted, (size_t)fpos + 1);
-
     // Restore previous locale
     if (old_locale[0])
-    {
         setlocale(LC_NUMERIC, old_locale);
-    }
 
-    return 0;
-
-restore_locale_error:
-    if (old_locale[0])
-    {
-        setlocale(LC_NUMERIC, old_locale);
-    }
-    return -1;
+    return result;
 }
 
 int fossil_io_cstring_string_to_money(const char *input, double *amount)
