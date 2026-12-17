@@ -42,7 +42,7 @@ static int test_filesys_prepare_dir(const char *path)
 // Define the test suite and add test cases
 FOSSIL_SUITE(c_filesys_suite);
 
-static char test_filesys_suite_cwd[512] = {0};
+char test_filesys_suite_cwd[512] = {0};
 
 // Setup function for the test suite
 FOSSIL_SETUP(c_filesys_suite)
