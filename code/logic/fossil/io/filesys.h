@@ -131,29 +131,6 @@ typedef struct
  *------------------------------------------------------------ */
 //
 
-/**
- * @brief Base structure representing any filesystem object.
- *
- * This structure provides a unified abstraction over files, directories,
- * and symbolic/hard links. It is designed for cross-platform compatibility,
- * high-performance operations, and optional AI-driven metadata processing.
- *
- * Members:
- *  - char id[]: Unique string ID for referencing object (stable across operations).
- *  - char path[]: Full path to the object.
- *  - fossil_io_filesys_type_t type: Object type (file, dir, link).
- *  - fossil_io_filesys_perms_t perms: Access permissions.
- *  - uint32_t mode: Raw platform permission bits.
- *  - char owner[], group[]: Ownership metadata.
- *  - size_t size: Size (files) or entry count hint (dirs).
- *  - timestamps: created, modified, accessed.
- *  - lock: Thread-safe locking primitive.
- *  - flags: internal state flags.
- *
- * AI Fields:
- *  - indexed / analyzed
- *  - tags / embeddings
- */
 typedef struct
 {
     char id[FOSSIL_FILESYS_MAX_ID];
@@ -593,6 +570,14 @@ int32_t fossil_io_filesys_file_rewrite(const char *path, int (*transform)(void *
 int32_t fossil_io_filesys_file_format(const char *path, char *format_out, size_t max_len);
 
 /**
+ * @brief Check if a regular file exists at the given path.
+ *
+ * @param path Path to the file
+ * @return 1 if a regular file exists, 0 if not, negative on error
+ */
+int32_t fossil_io_filesys_file_exists(const char *path);
+
+/**
  * @brief Check if a file is readable.
  *
  * Determines whether the file at the specified path can be opened for reading.
@@ -638,7 +623,6 @@ int32_t fossil_io_filesys_file_set_owner(const char *path, const char *owner, co
 /**------------------------------------------------------------
  * Directory-Specific Operations
  *------------------------------------------------------------ */
-//
 //
 
 /**
@@ -708,6 +692,15 @@ int32_t fossil_io_filesys_dir_merge(const char *src, const char *dest, bool over
 int32_t fossil_io_filesys_dir_mirror(const char *src, const char *dest, bool delete_extras);
 
 /**
+ * @brief Remove a directory.
+ *
+ * @param path Path to the directory to remove
+ * @param recursive Recursively remove its contents
+ * @return 0 on success, negative error code on failure
+ */
+int32_t fossil_io_filesys_dir_remove(const char *path, bool recursive);
+
+/**
  * @brief Check if a directory exists at the given path.
  *
  * Determines whether a directory exists at the specified path.
@@ -716,6 +709,14 @@ int32_t fossil_io_filesys_dir_mirror(const char *src, const char *dest, bool del
  * @return 1 if the directory exists, 0 if not, negative on error
  */
 int32_t fossil_io_filesys_dir_exists(const char *path);
+
+/**
+ * @brief Check whether a directory contains no entries.
+ *
+ * @param path Path to the directory
+ * @return 1 if empty, 0 if not empty, negative on error
+ */
+int32_t fossil_io_filesys_dir_is_empty(const char *path);
 
 /**
  * @brief Check if a directory is readable.
@@ -1507,6 +1508,37 @@ namespace fossil::io
         int32_t file_set_owner(const std::string &path, const std::string &owner, const std::string &group)
         {
             return fossil_io_filesys_file_set_owner(path.c_str(), owner.c_str(), group.c_str());
+        }
+
+        /**
+      * @brief Check if a regular file exists at the specified path.
+      * @param path Path to the file
+      * @return 1 if the file exists, 0 if not, negative on error
+      */
+        int32_t file_exists(const std::string &path)
+        {
+            return fossil_io_filesys_file_exists(path.c_str());
+        }
+
+        /**
+      * @brief Remove a directory at the specified path.
+      * @param path Path to the directory
+      * @param recursive If true, recursively remove directory contents
+      * @return 0 on success, negative on failure
+      */
+        int32_t dir_remove(const std::string &path, bool recursive = false)
+        {
+            return fossil_io_filesys_dir_remove(path.c_str(), recursive);
+        }
+
+        /**
+      * @brief Check whether a directory contains no entries.
+      * @param path Path to the directory
+      * @return 1 if empty, 0 if not empty, negative on error
+      */
+        int32_t dir_is_empty(const std::string &path)
+        {
+            return fossil_io_filesys_dir_is_empty(path.c_str());
         }
 
         /**

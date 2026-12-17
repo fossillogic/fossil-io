@@ -1058,6 +1058,38 @@ int32_t fossil_io_filesys_remove(const char *path, bool recursive)
 #endif
 }
 
+int32_t fossil_io_filesys_file_exists(const char *path)
+{
+    if (!path)
+        return -1;
+
+#if defined(_WIN32)
+    DWORD attr = GetFileAttributesA(path);
+    if (attr == INVALID_FILE_ATTRIBUTES)
+    {
+        DWORD error = GetLastError();
+        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)
+            return 0;
+        return -1;
+    }
+
+    if (attr & FILE_ATTRIBUTE_DIRECTORY)
+        return 0;
+
+    return 1;
+#else
+    struct stat st;
+    if (lstat(path, &st) != 0)
+    {
+        if (errno == ENOENT || errno == ENOTDIR)
+            return 0;
+        return -1;
+    }
+
+    return S_ISREG(st.st_mode) ? 1 : 0;
+#endif
+}
+
 int32_t fossil_io_filesys_move(const char *src, const char *dest)
 {
     if (!src || !dest)
@@ -2283,6 +2315,174 @@ static int dir_walk_internal(
 #endif
 
     return 0;
+}
+
+/**
+ * @brief Check whether a directory contains no entries.
+ *
+ * @param path Path to the directory
+ * @return 1 if empty, 0 if not empty, negative on error
+ */
+int32_t fossil_io_filesys_dir_is_empty(const char *path)
+{
+    if (!path || !*path)
+        return -1;
+
+#if defined(_WIN32)
+    DWORD attr = GetFileAttributesA(path);
+    if (attr == INVALID_FILE_ATTRIBUTES || !(attr & FILE_ATTRIBUTE_DIRECTORY))
+        return -1;
+
+    char search[FOSSIL_FILESYS_MAX_PATH];
+    snprintf(search, sizeof(search), "%s\\*", path);
+
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(search, &fd);
+    if (h == INVALID_HANDLE_VALUE)
+        return -1;
+
+    do
+    {
+        if (strcmp(fd.cFileName, ".") != 0 &&
+            strcmp(fd.cFileName, "..") != 0)
+        {
+            FindClose(h);
+            return 0;
+        }
+    } while (FindNextFileA(h, &fd));
+
+    FindClose(h);
+    return 1;
+#else
+    DIR *dir = opendir(path);
+    if (!dir)
+        return -1;
+
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (strcmp(entry->d_name, ".") != 0 &&
+            strcmp(entry->d_name, "..") != 0)
+        {
+            closedir(dir);
+            return 0;
+        }
+    }
+
+    if (errno != 0)
+    {
+        closedir(dir);
+        return -1;
+    }
+
+    closedir(dir);
+    return 1;
+#endif
+}
+
+/**
+ * @brief Remove a directory.
+ *
+ * @param path Path to the directory to remove
+ * @param recursive Recursively remove its contents
+ * @return 0 on success, negative error code on failure
+ */
+int32_t fossil_io_filesys_dir_remove(const char *path, bool recursive)
+{
+    if (!path || !*path)
+        return -1;
+
+#if defined(_WIN32)
+    if (!recursive)
+        return RemoveDirectoryA(path) ? 0 : -1;
+
+    DWORD attr = GetFileAttributesA(path);
+    if (attr == INVALID_FILE_ATTRIBUTES)
+        return -1;
+    if (!(attr & FILE_ATTRIBUTE_DIRECTORY))
+        return -1;
+
+    char search[FOSSIL_FILESYS_MAX_PATH];
+    snprintf(search, sizeof(search), "%s\\*", path);
+
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(search, &fd);
+    if (h == INVALID_HANDLE_VALUE)
+        return -1;
+
+    int32_t rc = 0;
+    do
+    {
+        if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
+            continue;
+
+        char full[FOSSIL_FILESYS_MAX_PATH];
+        snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
+
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+            rc = fossil_io_filesys_dir_remove(full, true);
+        else
+            rc = DeleteFileA(full) ? 0 : -1;
+
+        if (rc != 0)
+            break;
+    } while (FindNextFileA(h, &fd));
+
+    FindClose(h);
+
+    if (rc != 0)
+        return -1;
+    return RemoveDirectoryA(path) ? 0 : -1;
+#else
+    if (!recursive)
+        return rmdir(path) == 0 ? 0 : -1;
+
+    struct stat st;
+    if (lstat(path, &st) != 0)
+        return -1;
+    if (!S_ISDIR(st.st_mode))
+        return -1;
+
+    DIR *dir = opendir(path);
+    if (!dir)
+        return -1;
+
+    struct dirent *entry;
+    int32_t rc = 0;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, ".."))
+            continue;
+
+        char full[PATH_MAX];
+        if (snprintf(full, sizeof(full), "%s/%s", path, entry->d_name) >= (int)sizeof(full))
+        {
+            rc = -1;
+            break;
+        }
+
+        struct stat child;
+        if (lstat(full, &child) != 0)
+        {
+            rc = -1;
+            break;
+        }
+
+        if (S_ISDIR(child.st_mode))
+            rc = fossil_io_filesys_dir_remove(full, true);
+        else
+            rc = unlink(full) == 0 ? 0 : -1;
+
+        if (rc != 0)
+            break;
+    }
+
+    closedir(dir);
+
+    if (rc != 0)
+        return -1;
+    return rmdir(path) == 0 ? 0 : -1;
+#endif
 }
 
 int32_t fossil_io_filesys_dir_walk(
