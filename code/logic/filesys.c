@@ -85,6 +85,7 @@ fossil_io_filesys_file_t *_FOSSIL_STDERR;
 
 #define FOSSIL_MERGE_CONCAT 1
 #define FOSSIL_MERGE_INTERLEAVE 2
+#define FILESYS_MAX_RECURSION_DEPTH 128
 
 /**------------------------------------------------------------
  * Internal hash algorithms
@@ -355,8 +356,10 @@ static int file_needs_update(const char *src, const char *dest)
 #endif
 }
 
-static int remove_path(const char *path)
+static int remove_path(const char *path, unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
 #if defined(_WIN32)
     WIN32_FILE_ATTRIBUTE_DATA attr;
     if (!GetFileAttributesExA(path, GetFileExInfoStandard, &attr))
@@ -364,6 +367,9 @@ static int remove_path(const char *path)
 
     if (attr.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
     {
+        if (attr.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+            return RemoveDirectoryA(path) ? 0 : -1;
+
         char search[FOSSIL_FILESYS_MAX_PATH];
         snprintf(search, sizeof(search), "%s\\*", path);
 
@@ -379,7 +385,11 @@ static int remove_path(const char *path)
 
                 char full[FOSSIL_FILESYS_MAX_PATH];
                 snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
-                remove_path(full);
+                if (remove_path(full, depth + 1) != 0)
+                {
+                    FindClose(h);
+                    return -1;
+                }
 
             } while (FindNextFileA(h, &fd));
 
@@ -414,8 +424,12 @@ static int remove_path(const char *path)
                 !strcmp(entry->d_name, ".."))
                 continue;
 
-            snprintf(full, sizeof(full), "%s/%s", path, entry->d_name);
-            remove_path(full);
+            if (snprintf(full, sizeof(full), "%s/%s", path, entry->d_name) >= (int)sizeof(full) ||
+                remove_path(full, depth + 1) != 0)
+            {
+                closedir(dir);
+                return -1;
+            }
         }
 
         closedir(dir);
@@ -432,8 +446,11 @@ static int remove_path(const char *path)
 static int mirror_recursive(
     const char *src,
     const char *dest,
-    bool delete_extras)
+    bool delete_extras,
+    unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
     /* ensure destination exists */
     fossil_io_filesys_dir_create(dest, true);
 
@@ -456,9 +473,14 @@ static int mirror_recursive(
         snprintf(sfull, sizeof(sfull), "%s\\%s", src, fd.cFileName);
         snprintf(dfull, sizeof(dfull), "%s\\%s", dest, fd.cFileName);
 
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+            !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
         {
-            mirror_recursive(sfull, dfull, delete_extras);
+            if (mirror_recursive(sfull, dfull, delete_extras, depth + 1) != 0)
+            {
+                FindClose(h);
+                return -1;
+            }
         }
         else
         {
@@ -494,7 +516,11 @@ static int mirror_recursive(
 
         if (S_ISDIR(st.st_mode))
         {
-            mirror_recursive(sfull, dfull, delete_extras);
+            if (mirror_recursive(sfull, dfull, delete_extras, depth + 1) != 0)
+            {
+                closedir(dir);
+                return -1;
+            }
         }
         else if (S_ISREG(st.st_mode))
         {
@@ -530,7 +556,7 @@ static int mirror_recursive(
                 snprintf(sfull, sizeof(sfull), "%s\\%s", src, fd.cFileName);
 
                 if (GetFileAttributesA(sfull) == INVALID_FILE_ATTRIBUTES)
-                    remove_path(dfull);
+                    remove_path(dfull, depth + 1);
 
             } while (FindNextFileA(h, &fd));
 
@@ -555,7 +581,7 @@ static int mirror_recursive(
                 snprintf(sfull, sizeof(sfull), "%s/%s", src, entry->d_name);
 
                 if (access(sfull, F_OK) != 0)
-                    remove_path(dfull);
+                    remove_path(dfull, depth + 1);
             }
 
             closedir(dir2);
@@ -580,8 +606,11 @@ static int dedup_walk(
     const char *path,
     bool recursive,
     dedup_entry_t *table,
-    size_t *count)
+    size_t *count,
+    unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
 #if defined(_WIN32)
 
     WIN32_FIND_DATAA fd;
@@ -602,8 +631,12 @@ static int dedup_walk(
 
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         {
-            if (recursive)
-                dedup_walk(full, true, table, count);
+            if (recursive && !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+                dedup_walk(full, true, table, count, depth + 1) < 0)
+            {
+                FindClose(h);
+                return -1;
+            }
             continue;
         }
 
@@ -632,8 +665,11 @@ static int dedup_walk(
 
         if (S_ISDIR(st.st_mode))
         {
-            if (recursive)
-                dedup_walk(full, true, table, count);
+            if (recursive && dedup_walk(full, true, table, count, depth + 1) < 0)
+            {
+                closedir(dir);
+                return -1;
+            }
             continue;
         }
 
@@ -686,8 +722,10 @@ static int dedup_walk(
     return 0;
 }
 
-static int remove_recursive(const char *path)
+int remove_recursive(const char *path, unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
 #if defined(_WIN32)
     WIN32_FIND_DATAA fd;
     char search[FOSSIL_FILESYS_MAX_PATH];
@@ -707,8 +745,19 @@ static int remove_recursive(const char *path)
 
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         {
-            remove_recursive(full);
-            RemoveDirectoryA(full);
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+            {
+                if (!RemoveDirectoryA(full))
+                {
+                    FindClose(h);
+                    return -1;
+                }
+            }
+            else if (remove_recursive(full, depth + 1) != 0)
+            {
+                FindClose(h);
+                return -1;
+            }
         }
         else
         {
@@ -742,8 +791,11 @@ static int remove_recursive(const char *path)
 
         if (S_ISDIR(st.st_mode))
         {
-            remove_recursive(full);
-            rmdir(full);
+            if (remove_recursive(full, depth + 1) != 0)
+            {
+                closedir(dir);
+                return -1;
+            }
         }
         else
         {
@@ -1051,7 +1103,7 @@ int32_t fossil_io_filesys_remove(const char *path, bool recursive)
         if (!recursive)
             return RemoveDirectoryA(path) ? 0 : -1;
 
-        return remove_recursive(path);
+        return remove_path(path, 0);
     }
     else
     {
@@ -1069,7 +1121,7 @@ int32_t fossil_io_filesys_remove(const char *path, bool recursive)
         if (!recursive)
             return rmdir(path);
 
-        return remove_recursive(path);
+        return remove_path(path, 0);
     }
     else
     {
@@ -1227,7 +1279,7 @@ int32_t fossil_io_filesys_deduplicate(const char *path, bool recursive)
      * The walk helper may return a removal count, while this public API
      * follows the filesystem convention: 0 on success and -1 on failure.
      */
-    if (dedup_walk(path, recursive, table, &count) < 0)
+    if (dedup_walk(path, recursive, table, &count, 0) < 0)
         return -1;
 
     return 0;
@@ -2984,7 +3036,7 @@ int32_t fossil_io_filesys_dir_mirror(
     if (!src || !dest)
         return -1;
 
-    return mirror_recursive(src, dest, delete_extras);
+    return mirror_recursive(src, dest, delete_extras, 0);
 }
 
 int32_t fossil_io_filesys_dir_exists(const char *path)
