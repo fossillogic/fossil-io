@@ -33,7 +33,6 @@
 #include <stdlib.h> // malloc, free, realpath
 #include <string.h>
 #include <time.h>
-#include <limits.h>    // PATH_MAX
 #include <sys/stat.h>  // stat, mkdir
 #include <sys/types.h> // sometimes needed for mode_t
 #include <errno.h>     // optional, if checking errors
@@ -2802,7 +2801,9 @@ static int dir_walk_internal(
 
     WIN32_FIND_DATAA fd;
     char search[FOSSIL_FILESYS_MAX_PATH];
-    snprintf(search, sizeof(search), "%s\\*", path);
+    int n = snprintf(search, sizeof(search), "%s\\*", path);
+    if (n < 0 || (size_t)n >= sizeof(search))
+        return -1;
 
     HANDLE h = FindFirstFileA(search, &fd);
     if (h == INVALID_HANDLE_VALUE)
@@ -2814,7 +2815,12 @@ static int dir_walk_internal(
             continue;
 
         char full[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
+        n = snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
+        if (n < 0 || (size_t)n >= sizeof(full))
+        {
+            FindClose(h);
+            return -1;
+        }
 
         rc = dir_walk_internal(full, callback, user_data, depth + 1);
         if (rc != 0)
