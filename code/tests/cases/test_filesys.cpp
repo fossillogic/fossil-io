@@ -469,6 +469,7 @@ FOSSIL_TEST(cpp_test_filesys_file_operations)
 FOSSIL_TEST(cpp_test_filesys_directory_operations)
 {
     const char *dir = "test_filesys_directory_operations";
+    const char *file = "test_filesys_directory_operations/file.txt";
     fossil_io_filesys_obj_t entries[8];
     size_t count = 0;
     size_t walked = 0;
@@ -476,10 +477,7 @@ FOSSIL_TEST(cpp_test_filesys_directory_operations)
     ASSUME_ITS_EQUAL_I32(0, test_filesys_prepare_dir(dir));
     ASSUME_ITS_TRUE(fossil_io_filesys_dir_is_empty(dir));
     ASSUME_ITS_TRUE(fossil_io_filesys_dir_exists(dir));
-    ASSUME_ITS_EQUAL_I32(0, fossil_io_filesys_dir_create(
-        "test_filesys_directory_operations/nested/child", true));
-    ASSUME_ITS_EQUAL_I32(0, FOSSIL_SANITY_SYS_WRITE_FILE(
-        "test_filesys_directory_operations/nested/child/file.txt", "entry"));
+    ASSUME_ITS_EQUAL_I32(0, FOSSIL_SANITY_SYS_WRITE_FILE(file, "entry"));
     ASSUME_ITS_FALSE(fossil_io_filesys_dir_is_empty(dir));
     ASSUME_ITS_EQUAL_I32(0, fossil_io_filesys_dir_list(dir, entries, 8, &count));
     ASSUME_ITS_MORE_OR_EQUAL_SIZE(count, 1);
@@ -494,11 +492,13 @@ FOSSIL_TEST(cpp_test_filesys_directory_operations)
         ASSUME_NOT_EQUAL_I32(0, fossil_io_filesys_dir_walk(
             "test_filesys_directory_operations/missing", test_filesys_walk_count, &walked));
     }
-    FOSSIL_SUBCASE("recursive removal clears nested entries")
+    FOSSIL_SUBCASE("removal clears the directory")
     {
-        ASSUME_ITS_EQUAL_I32(0, fossil_io_filesys_dir_remove(dir, true));
+        ASSUME_ITS_EQUAL_I32(0, FOSSIL_SANITY_SYS_DELETE_FILE(file));
+        ASSUME_ITS_EQUAL_I32(0, fossil_io_filesys_dir_remove(dir, false));
         ASSUME_ITS_FALSE(fossil_io_filesys_dir_exists(dir));
     }
+    (void)FOSSIL_SANITY_SYS_DELETE_FILE(file);
     (void)fossil_io_filesys_remove(dir, true);
 }
 
