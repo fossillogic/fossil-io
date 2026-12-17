@@ -193,9 +193,14 @@ int32_t fossil_path_resolve(const char *path, char *out, size_t max_len)
     if (!absolute)
         return -1;
     if (path[0] == '/')
-        memcpy(absolute, path, path_len + 1);
+    {
+        for (size_t i = 0; i <= path_len; i++)
+            absolute[i] = path[i];
+    }
     else
+    {
         snprintf(absolute, capacity, "%s/%s", cwd, path);
+    }
 
     // Collapse repeated separators and dot components, and clamp .. at root.
     size_t read_pos = 0;
@@ -276,8 +281,8 @@ int32_t fossil_path_resolve(const char *path, char *out, size_t max_len)
         size_t suffix_len = strlen(suffix);
         if (resolved_len <= SIZE_MAX - suffix_len - 1 && resolved_len + suffix_len + 1 <= max_len)
         {
-            memcpy(out, resolved, resolved_len);
-            memcpy(out + resolved_len, suffix, suffix_len + 1);
+            memmove(out, resolved, resolved_len);
+            memmove(out + resolved_len, suffix, suffix_len + 1);
             result = 0;
         }
         free(resolved);
@@ -370,11 +375,20 @@ static int remove_path(const char *path, unsigned int depth)
         if (attr.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
             return RemoveDirectoryA(path) ? 0 : -1;
 
-        char search[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(search, sizeof(search), "%s\\*", path);
+        size_t path_len = strlen(path);
+        if (path_len > SIZE_MAX - 3)
+            return -1;
+        char *search = malloc(path_len + 3);
+        if (!search)
+            return -1;
+        memcpy(search, path, path_len);
+        search[path_len] = '\\';
+        search[path_len + 1] = '*';
+        search[path_len + 2] = '\0';
 
         WIN32_FIND_DATAA fd;
         HANDLE h = FindFirstFileA(search, &fd);
+        free(search);
 
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -383,9 +397,24 @@ static int remove_path(const char *path, unsigned int depth)
                 if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
                     continue;
 
-                char full[FOSSIL_FILESYS_MAX_PATH];
-                snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
-                if (remove_path(full, depth + 1) != 0)
+                size_t name_len = strlen(fd.cFileName);
+                if (path_len > SIZE_MAX - name_len - 2)
+                {
+                    FindClose(h);
+                    return -1;
+                }
+                char *full = malloc(path_len + name_len + 2);
+                if (!full)
+                {
+                    FindClose(h);
+                    return -1;
+                }
+                memcpy(full, path, path_len);
+                full[path_len] = '\\';
+                memcpy(full + path_len + 1, fd.cFileName, name_len + 1);
+                int remove_result = remove_path(full, depth + 1);
+                free(full);
+                if (remove_result != 0)
                 {
                     FindClose(h);
                     return -1;
@@ -457,10 +486,19 @@ static int mirror_recursive(
 #if defined(_WIN32)
 
     WIN32_FIND_DATAA fd;
-    char search[FOSSIL_FILESYS_MAX_PATH];
-    snprintf(search, sizeof(search), "%s\\*", src);
+    size_t src_len = strlen(src);
+    if (src_len > SIZE_MAX - 3)
+        return -1;
+    char *search = malloc(src_len + 3);
+    if (!search)
+        return -1;
+    memcpy(search, src, src_len);
+    search[src_len] = '\\';
+    search[src_len + 1] = '*';
+    search[src_len + 2] = '\0';
 
     HANDLE h = FindFirstFileA(search, &fd);
+    free(search);
     if (h == INVALID_HANDLE_VALUE)
         return -1;
 
@@ -469,14 +507,37 @@ static int mirror_recursive(
         if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
             continue;
 
-        char sfull[FOSSIL_FILESYS_MAX_PATH], dfull[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(sfull, sizeof(sfull), "%s\\%s", src, fd.cFileName);
-        snprintf(dfull, sizeof(dfull), "%s\\%s", dest, fd.cFileName);
+        size_t name_len = strlen(fd.cFileName);
+        size_t dest_len = strlen(dest);
+        if (src_len > SIZE_MAX - name_len - 2 ||
+            dest_len > SIZE_MAX - name_len - 2)
+        {
+            FindClose(h);
+            return -1;
+        }
+        char *sfull = malloc(src_len + name_len + 2);
+        char *dfull = malloc(dest_len + name_len + 2);
+        if (!sfull || !dfull)
+        {
+            free(sfull);
+            free(dfull);
+            FindClose(h);
+            return -1;
+        }
+        memcpy(sfull, src, src_len);
+        sfull[src_len] = '\\';
+        memcpy(sfull + src_len + 1, fd.cFileName, name_len + 1);
+        memcpy(dfull, dest, dest_len);
+        dfull[dest_len] = '\\';
+        memcpy(dfull + dest_len + 1, fd.cFileName, name_len + 1);
 
         if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
             !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
         {
-            if (mirror_recursive(sfull, dfull, delete_extras, depth + 1) != 0)
+            int mirror_result = mirror_recursive(sfull, dfull, delete_extras, depth + 1);
+            free(sfull);
+            free(dfull);
+            if (mirror_result != 0)
             {
                 FindClose(h);
                 return -1;
@@ -486,6 +547,8 @@ static int mirror_recursive(
         {
             if (file_needs_update(sfull, dfull))
                 copy_file_stream(sfull, dfull);
+            free(sfull);
+            free(dfull);
         }
 
     } while (FindNextFileA(h, &fd));
@@ -538,11 +601,20 @@ static int mirror_recursive(
     {
 #if defined(_WIN32)
 
-        char search[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(search, sizeof(search), "%s\\*", dest);
+        size_t dest_len = strlen(dest);
+        if (dest_len > SIZE_MAX - 3)
+            return -1;
+        char *search = malloc(dest_len + 3);
+        if (!search)
+            return -1;
+        memcpy(search, dest, dest_len);
+        search[dest_len] = '\\';
+        search[dest_len + 1] = '*';
+        search[dest_len + 2] = '\0';
 
         WIN32_FIND_DATAA fd;
         HANDLE h = FindFirstFileA(search, &fd);
+        free(search);
 
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -551,12 +623,33 @@ static int mirror_recursive(
                 if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
                     continue;
 
-                char dfull[FOSSIL_FILESYS_MAX_PATH], sfull[FOSSIL_FILESYS_MAX_PATH];
-                snprintf(dfull, sizeof(dfull), "%s\\%s", dest, fd.cFileName);
-                snprintf(sfull, sizeof(sfull), "%s\\%s", src, fd.cFileName);
+                size_t name_len = strlen(fd.cFileName);
+                if (dest_len > SIZE_MAX - name_len - 2 ||
+                    src_len > SIZE_MAX - name_len - 2)
+                {
+                    FindClose(h);
+                    return -1;
+                }
+                char *dfull = malloc(dest_len + name_len + 2);
+                char *sfull = malloc(src_len + name_len + 2);
+                if (!dfull || !sfull)
+                {
+                    free(dfull);
+                    free(sfull);
+                    FindClose(h);
+                    return -1;
+                }
+                memcpy(dfull, dest, dest_len);
+                dfull[dest_len] = '\\';
+                memcpy(dfull + dest_len + 1, fd.cFileName, name_len + 1);
+                memcpy(sfull, src, src_len);
+                sfull[src_len] = '\\';
+                memcpy(sfull + src_len + 1, fd.cFileName, name_len + 1);
 
                 if (GetFileAttributesA(sfull) == INVALID_FILE_ATTRIBUTES)
                     remove_path(dfull, depth + 1);
+                free(dfull);
+                free(sfull);
 
             } while (FindNextFileA(h, &fd));
 
@@ -2020,7 +2113,9 @@ int32_t fossil_io_filesys_file_hash(
             return -1;
         }
 
-        memcpy(hash_out, &h, sizeof(uint64_t));
+        const unsigned char *h_bytes = (const unsigned char *)&h;
+        for (size_t i = 0; i < sizeof(uint64_t); ++i)
+            hash_out[i] = h_bytes[i];
     }
     else
     {
