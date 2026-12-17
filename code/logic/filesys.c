@@ -2952,38 +2952,9 @@ int32_t fossil_io_filesys_dir_remove(const char *path, bool recursive)
         return -1;
     if (!(attr & FILE_ATTRIBUTE_DIRECTORY))
         return -1;
-
-    char search[FOSSIL_FILESYS_MAX_PATH];
-    snprintf(search, sizeof(search), "%s\\*", path);
-
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(search, &fd);
-    if (h == INVALID_HANDLE_VALUE)
-        return -1;
-
-    int32_t rc = 0;
-    do
-    {
-        if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
-            continue;
-
-        char full[FOSSIL_FILESYS_MAX_PATH];
-        snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
-
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-            rc = fossil_io_filesys_dir_remove(full, true);
-        else
-            rc = DeleteFileA(full) ? 0 : -1;
-
-        if (rc != 0)
-            break;
-    } while (FindNextFileA(h, &fd));
-
-    FindClose(h);
-
-    if (rc != 0)
-        return -1;
-    return RemoveDirectoryA(path) ? 0 : -1;
+    /* The shared helper bounds recursion and removes reparse-point
+       directories without traversing their targets. */
+    return remove_path(path, 0) < 0 ? -1 : 0;
 #else
     if (!recursive)
         return rmdir(path) == 0 ? 0 : -1;
