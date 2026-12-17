@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include "fossil/io/error.h"
 #include "fossil/io/soap.h"
@@ -32,7 +32,7 @@
 
 static const char *fossil_error_codes[] = {
     /* ======================================================================= */
-    /* SYSTEM / META                                                            */
+    /* SYSTEM / META                                                         */
     /* ======================================================================= */
     "system.ok",
     "system.unknown",
@@ -62,7 +62,7 @@ static const char *fossil_error_codes[] = {
     "system.capability",
 
     /* ======================================================================= */
-    /* IO                                                                       */
+    /* IO                                                                    */
     /* ======================================================================= */
     "io.read",
     "io.write",
@@ -92,7 +92,7 @@ static const char *fossil_error_codes[] = {
     "io.pipe",
 
     /* ======================================================================= */
-    /* MEMORY                                                                   */
+    /* MEMORY                                                                */
     /* ======================================================================= */
     "memory.alloc",
     "memory.realloc",
@@ -120,7 +120,7 @@ static const char *fossil_error_codes[] = {
     "memory.numa",
 
     /* ======================================================================= */
-    /* CPU / EXECUTION                                                          */
+    /* CPU / EXECUTION                                                       */
     /* ======================================================================= */
     "cpu.illegal_instruction",
     "cpu.privilege_violation",
@@ -135,7 +135,7 @@ static const char *fossil_error_codes[] = {
     "cpu.throttle",
 
     /* ======================================================================= */
-    /* MATH / NUMERIC                                                           */
+    /* MATH / NUMERIC                                                        */
     /* ======================================================================= */
     "math.overflow",
     "math.underflow",
@@ -154,7 +154,7 @@ static const char *fossil_error_codes[] = {
     "math.approximation",
 
     /* ======================================================================= */
-    /* PARSING / LEXING / GRAMMAR                                               */
+    /* PARSING / LEXING / GRAMMAR                                            */
     /* ======================================================================= */
     "parse.invalid",
     "parse.syntax",
@@ -180,7 +180,7 @@ static const char *fossil_error_codes[] = {
     "lexer.escape",
 
     /* ======================================================================= */
-    /* TYPE SYSTEM                                                              */
+    /* TYPE SYSTEM                                                           */
     /* ======================================================================= */
     "type.invalid",
     "type.mismatch",
@@ -196,7 +196,7 @@ static const char *fossil_error_codes[] = {
     "type.variance",
 
     /* ======================================================================= */
-    /* FORMAT / ENCODING                                                        */
+    /* FORMAT / ENCODING                                                     */
     /* ======================================================================= */
     "format.invalid",
     "format.unsupported",
@@ -218,7 +218,7 @@ static const char *fossil_error_codes[] = {
     "encoding.decompression",
 
     /* ======================================================================= */
-    /* DATA / CONTENT                                                           */
+    /* DATA / CONTENT                                                        */
     /* ======================================================================= */
     "data.invalid",
     "data.corrupt",
@@ -238,7 +238,7 @@ static const char *fossil_error_codes[] = {
     "data.migration",
 
     /* ======================================================================= */
-    /* FILESYSTEM / STORAGE                                                     */
+    /* FILESYSTEM / STORAGE                                                  */
     /* ======================================================================= */
     "fs.not_found",
     "fs.exists",
@@ -262,7 +262,7 @@ static const char *fossil_error_codes[] = {
     "fs.filesystem",
 
     /* ======================================================================= */
-    /* PROCESS / SIGNAL                                                         */
+    /* PROCESS / SIGNAL                                                      */
     /* ======================================================================= */
     "process.spawn",
     "process.exec",
@@ -278,7 +278,7 @@ static const char *fossil_error_codes[] = {
     "process.affinity",
 
     /* ======================================================================= */
-    /* THREAD / CONCURRENCY                                                     */
+    /* THREAD / CONCURRENCY                                                  */
     /* ======================================================================= */
     "thread.create",
     "thread.join",
@@ -299,7 +299,7 @@ static const char *fossil_error_codes[] = {
     "concurrency.preemption",
 
     /* ======================================================================= */
-    /* RESOURCE                                                                 */
+    /* RESOURCE                                                              */
     /* ======================================================================= */
     "resource.exhausted",
     "resource.leak",
@@ -314,7 +314,7 @@ static const char *fossil_error_codes[] = {
     "resource.limit",
 
     /* ======================================================================= */
-    /* TIME / CLOCK                                                             */
+    /* TIME / CLOCK                                                          */
     /* ======================================================================= */
     "time.timeout",
     "time.expired",
@@ -328,7 +328,7 @@ static const char *fossil_error_codes[] = {
     "time.wrap",
 
     /* ======================================================================= */
-    /* CONFIG / ENVIRONMENT                                                     */
+    /* CONFIG / ENVIRONMENT                                                  */
     /* ======================================================================= */
     "config.missing",
     "config.invalid",
@@ -343,7 +343,7 @@ static const char *fossil_error_codes[] = {
     "config.locked",
 
     /* ======================================================================= */
-    /* API / ABI                                                                */
+    /* API / ABI                                                             */
     /* ======================================================================= */
     "api.invalid_call",
     "api.contract",
@@ -362,7 +362,7 @@ static const char *fossil_error_codes[] = {
     "abi.incompatible",
 
     /* ======================================================================= */
-    /* PROTOCOL / IPC                                                           */
+    /* PROTOCOL / IPC                                                        */
     /* ======================================================================= */
     "protocol.invalid",
     "protocol.version",
@@ -377,7 +377,7 @@ static const char *fossil_error_codes[] = {
     "protocol.flow_control",
 
     /* ======================================================================= */
-    /* NETWORK                                                                  */
+    /* NETWORK                                                               */
     /* ======================================================================= */
     "network.unreachable",
     "network.timeout",
@@ -397,7 +397,7 @@ static const char *fossil_error_codes[] = {
     "network.packet",
 
     /* ======================================================================= */
-    /* SECURITY / CRYPTO                                                        */
+    /* SECURITY / CRYPTO                                                     */
     /* ======================================================================= */
     "security.violation",
     "security.auth_failed",
@@ -419,7 +419,7 @@ static const char *fossil_error_codes[] = {
     "security.replay",
 
     /* ======================================================================= */
-    /* DATABASE / STORAGE ENGINE                                                */
+    /* DATABASE / STORAGE ENGINE                                             */
     /* ======================================================================= */
     "database.connect",
     "database.disconnect",
@@ -441,7 +441,7 @@ static const char *fossil_error_codes[] = {
     "database.timeout",
 
     /* ======================================================================= */
-    /* AI / ML                                                                  */
+    /* AI / ML                                                               */
     /* ======================================================================= */
     "ai.model",
     "ai.version",
@@ -463,7 +463,7 @@ static const char *fossil_error_codes[] = {
     "ai.context_overflow",
 
     /* ======================================================================= */
-    /* UI / UX                                                                  */
+    /* UI / UX                                                               */
     /* ======================================================================= */
     "ui.render",
     "ui.layout",
@@ -479,7 +479,7 @@ static const char *fossil_error_codes[] = {
     "ui.image",
 
     /* ======================================================================= */
-    /* OBSERVABILITY / OPS                                                      */
+    /* OBSERVABILITY / OPS                                                   */
     /* ======================================================================= */
     "log.write",
     "log.read",
@@ -498,7 +498,7 @@ static const char *fossil_error_codes[] = {
     "profile.sample",
 
     /* ======================================================================= */
-    /* BUILD / DEPLOY                                                           */
+    /* BUILD / DEPLOY                                                        */
     /* ======================================================================= */
     "build.configure",
     "build.compile",
@@ -514,7 +514,7 @@ static const char *fossil_error_codes[] = {
     "deploy.image",
 
     /* ======================================================================= */
-    /* USER                                                                     */
+    /* USER                                                                  */
     /* ======================================================================= */
     "user.input",
     "user.permission",
@@ -526,7 +526,7 @@ static const char *fossil_error_codes[] = {
     "user.rate_limit",
 
     /* ======================================================================= */
-    /* LEGAL / POLICY                                                           */
+    /* LEGAL / POLICY                                                        */
     /* ======================================================================= */
     "policy.violation",
     "policy.denied",
@@ -541,7 +541,7 @@ static const char *fossil_error_codes[] = {
     "audit.failure",
 
     /* ======================================================================= */
-    /* FALLBACK / GUARANTEES                                                    */
+    /* FALLBACK / GUARANTEES                                                 */
     /* ======================================================================= */
     "meta.unreachable",
     "meta.assumption",

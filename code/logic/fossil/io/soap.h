@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #ifndef FOSSIL_IO_SOAP_H
 #define FOSSIL_IO_SOAP_H
@@ -108,18 +108,18 @@ extern "C"
  *
  * ** PROCESSING FUNCTIONS **
  *
- * - sanitize()        : Clean unsafe/low-quality content
- * - suggest()         : Generate improvement suggestions
- * - summarize()       : Create concise summary (first 2 sentences)
- * - correct_grammar() : Fix common grammar errors and contractions
- * - normalize()       : Standardize whitespace and casing
- * - capitalize()      : Apply sentence or title case
- * - rewrite()         : Full rephrase with grammar + style correction
- * - format()          : Pretty-print with consistent indentation
- * - declutter()       : Fix camelCase word boundaries
- * - punctuate()       : Normalize punctuation and sentence structure
- * - reflow()          : Wrap text to specified line width
- * - split()           : Break text into sentences or words
+  *- sanitize()        : Clean unsafe/low-quality content
+  *- suggest()         : Generate improvement suggestions
+  *- summarize()       : Create concise summary (first 2 sentences)
+  *- correct_grammar() : Fix common grammar errors and contractions
+  *- normalize()       : Standardize whitespace and casing
+  *- capitalize()      : Apply sentence or title case
+  *- rewrite()         : Full rephrase with grammar + style correction
+  *- format()          : Pretty-print with consistent indentation
+  *- declutter()       : Fix camelCase word boundaries
+  *- punctuate()       : Normalize punctuation and sentence structure
+  *- reflow()          : Wrap text to specified line width
+  *- split()           : Break text into sentences or words
  *
  * ** SCORING SYSTEM **
  *
@@ -407,38 +407,38 @@ char *fossil_io_soap_rewrite(const char *text);
 char *fossil_io_soap_format(const char *text);
 
 /*
-    * Declutter text by repairing word boundaries and whitespace.
-    *
-    * - Splits camelCase / PascalCase words
-    * - Normalizes excessive whitespace
-    * - Preserves numbers and symbols
-    *
-    * Parameters:
-    *   text  - Input UTF-8 / ASCII text (NULL-safe)
-    *
-    * Returns:
-    *   Newly allocated NUL-terminated string.
-    *   Caller owns the memory and must free().
-    *   Returns NULL on allocation failure or if text is NULL.
-    */
+ * Declutter text by repairing word boundaries and whitespace.
+ *
+  *- Splits camelCase / PascalCase words
+  *- Normalizes excessive whitespace
+  *- Preserves numbers and symbols
+ *
+ * Parameters:
+ *   text  - Input UTF-8 / ASCII text (NULL-safe)
+ *
+ * Returns:
+ *   Newly allocated NUL-terminated string.
+ *   Caller owns the memory and must free().
+ *   Returns NULL on allocation failure or if text is NULL.
+ */
 char *fossil_io_soap_declutter(const char *text);
 
 /*
-    * Normalize punctuation and sentence structure.
-    *
-    * - Collapses repeated punctuation (!!!??? → !)
-    * - Normalizes ellipsis (...)
-    * - Capitalizes sentence starts
-    * - Ensures terminal punctuation
-    *
-    * Parameters:
-    *   text  - Input UTF-8 / ASCII text (NULL-safe)
-    *
-    * Returns:
-    *   Newly allocated NUL-terminated string.
-    *   Caller owns the memory and must free().
-    *   Returns NULL on allocation failure or if text is NULL.
-    */
+ * Normalize punctuation and sentence structure.
+ *
+  *- Collapses repeated punctuation (!!!??? → !)
+  *- Normalizes ellipsis (...)
+  *- Capitalizes sentence starts
+  *- Ensures terminal punctuation
+ *
+ * Parameters:
+ *   text  - Input UTF-8 / ASCII text (NULL-safe)
+ *
+ * Returns:
+ *   Newly allocated NUL-terminated string.
+ *   Caller owns the memory and must free().
+ *   Returns NULL on allocation failure or if text is NULL.
+ */
 char *fossil_io_soap_punctuate(const char *text);
 
 /**
@@ -482,15 +482,15 @@ namespace fossil::io
         // ===============================
 
         /**
-         * Sanitizes the input text by removing or replacing low-quality or unsafe language.
-         * Returns a sanitized string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Duplicates the input string.
-         *   - Replaces control characters (except newline) with spaces.
-         *   - Normalizes leetspeak and lowercases the text.
-         *   - Returns the sanitized result.
-         */
+      * Sanitizes the input text by removing or replacing low-quality or unsafe language.
+      * Returns a sanitized string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Duplicates the input string.
+      *   - Replaces control characters (except newline) with spaces.
+      *   - Normalizes leetspeak and lowercases the text.
+      *   - Returns the sanitized result.
+      */
         static std::string sanitize(const std::string &text)
         {
             char *res = fossil_io_soap_sanitize(text.c_str());
@@ -500,14 +500,14 @@ namespace fossil::io
         }
 
         /**
-         * Suggests improvements for clarity, tone, or quality without modifying the original text.
-         * Returns a suggestion string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Duplicates the input string.
-         *   - Collapses multiple spaces into one.
-         *   - Returns the suggestion string.
-         */
+      * Suggests improvements for clarity, tone, or quality without modifying the original text.
+      * Returns a suggestion string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Duplicates the input string.
+      *   - Collapses multiple spaces into one.
+      *   - Returns the suggestion string.
+      */
         static std::string suggest(const std::string &text)
         {
             char *res = fossil_io_soap_suggest(text.c_str());
@@ -517,14 +517,14 @@ namespace fossil::io
         }
 
         /**
-         * Summarizes the input text, producing a concise summary of its main content and intent.
-         * Returns a summary string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Splits the input into sentences.
-         *   - Concatenates the first two sentences (if available) as the summary.
-         *   - Returns the summary string.
-         */
+      * Summarizes the input text, producing a concise summary of its main content and intent.
+      * Returns a summary string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Splits the input into sentences.
+      *   - Concatenates the first two sentences (if available) as the summary.
+      *   - Returns the summary string.
+      */
         static std::string summarize(const std::string &text)
         {
             char *res = fossil_io_soap_summarize(text.c_str());
@@ -538,8 +538,8 @@ namespace fossil::io
         // ===============================
 
         /**
-         * Holds the result of grammar and style analysis.
-         */
+      * Holds the result of grammar and style analysis.
+      */
         struct GrammarStyle
         {
             bool grammar_ok;       ///< True if no grammar issues detected.
@@ -548,16 +548,16 @@ namespace fossil::io
         };
 
         /**
-         * Analyzes grammar correctness and stylistic characteristics of the input text.
-         * Returns a GrammarStyle struct with analysis results.
-         *
-         * Internal logic:
-         *   - Scans the input text for passive voice indicators (e.g., "was", "were").
-         *   - Counts total words and computes the percentage of passive voice usage.
-         *   - Classifies style as "emotional" if exclamation or question marks are present,
-         *     "formal" if certain formal words or punctuation are found, otherwise "neutral".
-         *   - Returns a struct with grammar_ok (always 1 in this stub), passive_voice_pct, and style label.
-         */
+      * Analyzes grammar correctness and stylistic characteristics of the input text.
+      * Returns a GrammarStyle struct with analysis results.
+      *
+      * Internal logic:
+      *   - Scans the input text for passive voice indicators (e.g., "was", "were").
+      *   - Counts total words and computes the percentage of passive voice usage.
+      *   - Classifies style as "emotional" if exclamation or question marks are present,
+      *     "formal" if certain formal words or punctuation are found, otherwise "neutral".
+      *   - Returns a struct with grammar_ok (always 1 in this stub), passive_voice_pct, and style label.
+      */
         static GrammarStyle analyze_grammar_style(const std::string &text)
         {
             auto result = fossil_io_soap_analyze_grammar_style(text.c_str());
@@ -568,17 +568,17 @@ namespace fossil::io
         }
 
         /**
-         * Applies grammar correction heuristics to the input text.
-         * Returns a corrected string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Allocates a new string buffer for the output.
-         *   - Iterates through the input, tracking sentence boundaries, quotes, parentheses, and URLs.
-         *   - Normalizes whitespace, collapses repeated punctuation, and capitalizes sentence starts.
-         *   - Detects and replaces common contractions and fixes common grammar mistakes inline.
-         *   - Ensures terminal punctuation at the end of the output.
-         *   - Returns the corrected string (caller must free).
-         */
+      * Applies grammar correction heuristics to the input text.
+      * Returns a corrected string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Allocates a new string buffer for the output.
+      *   - Iterates through the input, tracking sentence boundaries, quotes, parentheses, and URLs.
+      *   - Normalizes whitespace, collapses repeated punctuation, and capitalizes sentence starts.
+      *   - Detects and replaces common contractions and fixes common grammar mistakes inline.
+      *   - Ensures terminal punctuation at the end of the output.
+      *   - Returns the corrected string (caller must free).
+      */
         static std::string correct_grammar(const std::string &text)
         {
             char *res = fossil_io_soap_correct_grammar(text.c_str());
@@ -592,8 +592,8 @@ namespace fossil::io
         // ===============================
 
         /**
-         * Holds readability, clarity, and quality scores.
-         */
+      * Holds readability, clarity, and quality scores.
+      */
         struct Scores
         {
             int readability; ///< Ease of reading and comprehension.
@@ -602,15 +602,15 @@ namespace fossil::io
         };
 
         /**
-         * Computes readability, clarity, and quality scores for the input text.
-         * Returns a Scores struct with normalized values (0–100).
-         *
-         * Internal logic:
-         *   - Returns a struct with default scores (70/70/70).
-         *   - Penalizes readability if text is very short.
-         *   - Boosts clarity if text contains newlines.
-         *   - Boosts quality if text does not contain "!!!".
-         */
+      * Computes readability, clarity, and quality scores for the input text.
+      * Returns a Scores struct with normalized values (0–100).
+      *
+      * Internal logic:
+      *   - Returns a struct with default scores (70/70/70).
+      *   - Penalizes readability if text is very short.
+      *   - Boosts clarity if text contains newlines.
+      *   - Boosts quality if text does not contain "!!!".
+      */
         static Scores score(const std::string &text)
         {
             auto result = fossil_io_soap_score(text.c_str());
@@ -618,12 +618,12 @@ namespace fossil::io
         }
 
         /**
-         * Converts a readability score into a human-readable label.
-         * Returns the label as a string.
-         *
-         * Internal logic:
-         *   - Returns "excellent" for scores >80, "good" for >60, "fair" for >40, else "poor".
-         */
+      * Converts a readability score into a human-readable label.
+      * Returns the label as a string.
+      *
+      * Internal logic:
+      *   - Returns "excellent" for scores >80, "good" for >60, "fair" for >40, else "poor".
+      */
         static std::string readability_label(int score)
         {
             const char *label = fossil_io_soap_readability_label(score);
@@ -635,43 +635,43 @@ namespace fossil::io
         // ===============================
 
         /**
-         * Runs a generic detector by identifier on the input text.
-         * Returns true if the detector is triggered, false otherwise.
-         *
-         * Internal logic:
-         *   - Normalizes input (leetspeak, lowercase).
-         *   - Looks up detector patterns by ID.
-         *   - Checks for pattern matches at document, sentence, and word level.
-         *   - Handles special detectors (brain_rot, leet, morse, structural).
-         *   - Returns 1 if any pattern matches, else 0.
-         *
-         * Available detector options:
-         *   - "conspiracy"
-         *   - "spam"
-         *   - "ragebait"
-         *   - "clickbait"
-         *   - "bot"
-         *   - "marketing"
-         *   - "technobabble"
-         *   - "hype"
-         *   - "political"
-         *   - "offensive"
-         *   - "misinfo"
-         *   - "brain_rot"
-         *   - "leet"
-         *   - "morse"
-         *   - "formal"
-         *   - "casual"
-         *   - "sarcasm"
-         *   - "neutral"
-         *   - "aggressive"
-         *   - "emotional"
-         *   - "passive"
-         *   - "snowflake"
-         *   - "redundant"
-         *   - "poor_cohesion"
-         *   - "repeated_words"
-         */
+      * Runs a generic detector by identifier on the input text.
+      * Returns true if the detector is triggered, false otherwise.
+      *
+      * Internal logic:
+      *   - Normalizes input (leetspeak, lowercase).
+      *   - Looks up detector patterns by ID.
+      *   - Checks for pattern matches at document, sentence, and word level.
+      *   - Handles special detectors (brain_rot, leet, morse, structural).
+      *   - Returns 1 if any pattern matches, else 0.
+      *
+      * Available detector options:
+      *   - "conspiracy"
+      *   - "spam"
+      *   - "ragebait"
+      *   - "clickbait"
+      *   - "bot"
+      *   - "marketing"
+      *   - "technobabble"
+      *   - "hype"
+      *   - "political"
+      *   - "offensive"
+      *   - "misinfo"
+      *   - "brain_rot"
+      *   - "leet"
+      *   - "morse"
+      *   - "formal"
+      *   - "casual"
+      *   - "sarcasm"
+      *   - "neutral"
+      *   - "aggressive"
+      *   - "emotional"
+      *   - "passive"
+      *   - "snowflake"
+      *   - "redundant"
+      *   - "poor_cohesion"
+      *   - "repeated_words"
+      */
         static bool detect(const std::string &text, const std::string &detector_id)
         {
             return fossil_io_soap_detect(text.c_str(), detector_id.c_str()) != 0;
@@ -682,14 +682,14 @@ namespace fossil::io
         // ===============================
 
         /**
-         * Splits the input text into logical units (sentences, paragraphs, or blocks).
-         * Returns a vector of strings, each representing a unit.
-         *
-         * Internal logic:
-         *   - If text contains sentence-ending punctuation, splits as sentences.
-         *   - Otherwise, splits as words.
-         *   - Allocates and returns a NULL-terminated array of strings.
-         */
+      * Splits the input text into logical units (sentences, paragraphs, or blocks).
+      * Returns a vector of strings, each representing a unit.
+      *
+      * Internal logic:
+      *   - If text contains sentence-ending punctuation, splits as sentences.
+      *   - Otherwise, splits as words.
+      *   - Allocates and returns a NULL-terminated array of strings.
+      */
         static std::vector<std::string> split(const std::string &text)
         {
             char **arr = fossil_io_soap_split(text.c_str());
@@ -706,13 +706,13 @@ namespace fossil::io
         }
 
         /**
-         * Reflows the input text to a specified target line width.
-         * Returns the reflowed string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Copies input to output, inserting newlines at spaces when width is reached.
-         *   - Returns a newly allocated string.
-         */
+      * Reflows the input text to a specified target line width.
+      * Returns the reflowed string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Copies input to output, inserting newlines at spaces when width is reached.
+      *   - Returns a newly allocated string.
+      */
         static std::string reflow(const std::string &text, int width)
         {
             char *res = fossil_io_soap_reflow(text.c_str(), width);
@@ -722,14 +722,14 @@ namespace fossil::io
         }
 
         /**
-         * Normalizes whitespace, punctuation, and casing in the input text.
-         * Returns the normalized string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Duplicates input.
-         *   - Normalizes leetspeak and lowercases all letters.
-         *   - Returns the normalized string.
-         */
+      * Normalizes whitespace, punctuation, and casing in the input text.
+      * Returns the normalized string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Duplicates input.
+      *   - Normalizes leetspeak and lowercases all letters.
+      *   - Returns the normalized string.
+      */
         static std::string normalize(const std::string &text)
         {
             char *res = fossil_io_soap_normalize(text.c_str());
@@ -739,15 +739,15 @@ namespace fossil::io
         }
 
         /**
-         * Applies capitalization rules to the input text.
-         * The mode parameter specifies sentence-case, title-case, or preserve-case.
-         * Returns the capitalized string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - If mode==0, applies sentence-case (capitalize after '.', '!', '?').
-         *   - If mode==1, applies title-case (capitalize first letter of each word).
-         *   - Returns a newly allocated string.
-         */
+      * Applies capitalization rules to the input text.
+      * The mode parameter specifies sentence-case, title-case, or preserve-case.
+      * Returns the capitalized string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - If mode==0, applies sentence-case (capitalize after '.', '!', '?').
+      *   - If mode==1, applies title-case (capitalize first letter of each word).
+      *   - Returns a newly allocated string.
+      */
         static std::string capitalize(const std::string &text, int mode)
         {
             char *res = fossil_io_soap_capitalize(text.c_str(), mode);
@@ -757,16 +757,16 @@ namespace fossil::io
         }
 
         /**
-         * Attempts to rephrase the input text by correcting grammar, normalizing style, and reflowing lines.
-         * Returns the rewritten string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Sanitizes and normalizes the input.
-         *   - Corrects grammar.
-         *   - Capitalizes sentences.
-         *   - Reflows to 80 columns.
-         *   - Returns the rewritten string (caller must free).
-         */
+      * Attempts to rephrase the input text by correcting grammar, normalizing style, and reflowing lines.
+      * Returns the rewritten string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Sanitizes and normalizes the input.
+      *   - Corrects grammar.
+      *   - Capitalizes sentences.
+      *   - Reflows to 80 columns.
+      *   - Returns the rewritten string (caller must free).
+      */
         static std::string rewrite(const std::string &text)
         {
             char *res = fossil_io_soap_rewrite(text.c_str());
@@ -776,15 +776,15 @@ namespace fossil::io
         }
 
         /**
-         * Pretty-prints the input text with consistent indentation and line breaks.
-         * Returns the formatted string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Removes excessive whitespace and normalizes.
-         *   - Capitalizes sentences.
-         *   - Reflows to 72 columns.
-         *   - Returns the formatted string (caller must free).
-         */
+      * Pretty-prints the input text with consistent indentation and line breaks.
+      * Returns the formatted string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Removes excessive whitespace and normalizes.
+      *   - Capitalizes sentences.
+      *   - Reflows to 72 columns.
+      *   - Returns the formatted string (caller must free).
+      */
         static std::string format(const std::string &text)
         {
             char *res = fossil_io_soap_format(text.c_str());
@@ -794,15 +794,15 @@ namespace fossil::io
         }
 
         /**
-         * Declutters the input text by repairing word boundaries and whitespace.
-         * Splits camelCase/PascalCase words, normalizes excessive whitespace, and preserves numbers/symbols.
-         * Returns the decluttered string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Splits camelCase / PascalCase words
-         *   - Normalizes excessive whitespace
-         *   - Preserves numbers and symbols
-         */
+      * Declutters the input text by repairing word boundaries and whitespace.
+      * Splits camelCase/PascalCase words, normalizes excessive whitespace, and preserves numbers/symbols.
+      * Returns the decluttered string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Splits camelCase / PascalCase words
+      *   - Normalizes excessive whitespace
+      *   - Preserves numbers and symbols
+      */
         static std::string declutter(const std::string &text)
         {
             char *res = fossil_io_soap_declutter(text.c_str());
@@ -812,16 +812,16 @@ namespace fossil::io
         }
 
         /**
-         * Normalizes punctuation and sentence structure in the input text.
-         * Collapses repeated punctuation, normalizes ellipsis, capitalizes sentence starts, and ensures terminal punctuation.
-         * Returns the punctuated string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Collapses repeated punctuation (!!!??? → !)
-         *   - Normalizes ellipsis (...)
-         *   - Capitalizes sentence starts
-         *   - Ensures terminal punctuation
-         */
+      * Normalizes punctuation and sentence structure in the input text.
+      * Collapses repeated punctuation, normalizes ellipsis, capitalizes sentence starts, and ensures terminal punctuation.
+      * Returns the punctuated string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Collapses repeated punctuation (!!!??? → !)
+      *   - Normalizes ellipsis (...)
+      *   - Capitalizes sentence starts
+      *   - Ensures terminal punctuation
+      */
         static std::string punctuate(const std::string &text)
         {
             char *res = fossil_io_soap_punctuate(text.c_str());
@@ -831,17 +831,17 @@ namespace fossil::io
         }
 
         /**
-         * Performs a full processing pipeline on the input text, including sanitization, normalization,
-         * grammar correction, capitalization, and formatting.
-         * Returns the processed string. Throws away the result if allocation fails.
-         *
-         * Internal logic:
-         *   - Sanitizes the input text.
-         *   - Normalizes whitespace and punctuation.
-         *   - Corrects grammar.
-         *   - Applies sentence capitalization.
-         *   - Formats the text for consistent indentation and line breaks.
-         */
+      * Performs a full processing pipeline on the input text, including sanitization, normalization,
+      * grammar correction, capitalization, and formatting.
+      * Returns the processed string. Throws away the result if allocation fails.
+      *
+      * Internal logic:
+      *   - Sanitizes the input text.
+      *   - Normalizes whitespace and punctuation.
+      *   - Corrects grammar.
+      *   - Applies sentence capitalization.
+      *   - Formats the text for consistent indentation and line breaks.
+      */
         static std::string process(const std::string &text)
         {
             char *res = fossil_io_soap_process(text.c_str());

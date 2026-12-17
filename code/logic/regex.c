@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include "fossil/io/regex.h"
 
@@ -312,7 +312,7 @@ static fossil_rx_inst_t *fossil_rx_compile_basic(
     }
 
     prog[pc++].op = RX_OP_MATCH;
-    *out_len = pc;
+ *out_len = pc;
     return prog;
 }
 
@@ -562,7 +562,7 @@ fossil_io_regex_t *fossil_io_regex_compile(
     if (!pattern)
     {
         if (error_out)
-            *error_out = fossil_rx_strdup("null pattern");
+         *error_out = fossil_rx_strdup("null pattern");
         return NULL;
     }
 
@@ -583,7 +583,7 @@ fossil_io_regex_t *fossil_io_regex_compile(
     if (!re->prog)
     {
         if (error_out)
-            *error_out = fossil_rx_strdup("compile failed");
+         *error_out = fossil_rx_strdup("compile failed");
         free(re->pattern);
         free(re);
         return NULL;
@@ -592,7 +592,7 @@ fossil_io_regex_t *fossil_io_regex_compile(
     if (re->prog_len == 0 || re->prog_len > 10000)
     {
         if (error_out)
-            *error_out = fossil_rx_strdup("invalid program length");
+         *error_out = fossil_rx_strdup("invalid program length");
         free(re->prog);
         free(re->pattern);
         free(re);
@@ -657,12 +657,12 @@ int fossil_io_regex_match(
     {
         fossil_io_regex_match_free(m);
         if (out_match)
-            *out_match = NULL;
+         *out_match = NULL;
         return 0;
     }
 
     if (out_match)
-        *out_match = m;
+     *out_match = m;
     else
         fossil_io_regex_match_free(m);
 

@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include "fossil/io/soap.h"
 #include "fossil/io/cstring.h"
@@ -93,14 +93,14 @@ char *soap_decluster_words(const char *text)
             isalpha((unsigned char)*p) &&
             is_case_split(prev, *p))
         {
-            *q++ = ' ';
+         *q++ = ' ';
         }
 
-        *q++ = *p;
+     *q++ = *p;
         prev = *p++;
     }
 
-    *q = 0;
+ *q = 0;
     return out;
 }
 
@@ -115,7 +115,7 @@ static void normalize_punctuation(const char *in, char *out)
         {
             dots++;
             if (dots <= 3)
-                *out++ = '.';
+             *out++ = '.';
         }
         else
         {
@@ -123,16 +123,16 @@ static void normalize_punctuation(const char *in, char *out)
             if (*in == '!' || *in == '?')
             {
                 if (*in != prev)
-                    *out++ = *in;
+                 *out++ = *in;
             }
             else
             {
-                *out++ = *in;
+             *out++ = *in;
             }
         }
         prev = *in++;
     }
-    *out = 0;
+ *out = 0;
 }
 
 static void finalize_sentences(char *s)
@@ -242,7 +242,7 @@ static void strtolower(char *s)
     if (!s)
         return;
     for (; *s; s++)
-        *s = (char)tolower((unsigned char)*s);
+     *s = (char)tolower((unsigned char)*s);
 }
 
 static int soap_is_abbrev(const char *s)
@@ -693,7 +693,7 @@ char *fossil_io_soap_correct_grammar(const char *text)
         {
             if (!last_space && !after_punct)
             {
-                *q++ = ' ';
+             *q++ = ' ';
                 last_space = 1;
             }
             word_start = 1;
@@ -787,7 +787,7 @@ char *fossil_io_soap_correct_grammar(const char *text)
         // Smart spacing after punctuation (ensure single space after .!?)
         if (is_sentence_punct(c) && !in_quote && !in_url)
         {
-            *q++ = c;
+         *q++ = c;
             last_char = c;
             p++;
             // Skip any spaces after punctuation
@@ -796,7 +796,7 @@ char *fossil_io_soap_correct_grammar(const char *text)
             // Insert a single space if not end of string or next is punctuation
             if (*p && !ispunct((unsigned char)*p) && *p != '\0')
             {
-                *q++ = ' ';
+             *q++ = ' ';
                 last_space = 1;
             }
             after_punct = 1;
@@ -828,8 +828,8 @@ char *fossil_io_soap_correct_grammar(const char *text)
                     for (size_t i = 0; i < wlen; i++)
                     {
                         if (i == wlen - 3)
-                            *q++ = '\'';
-                        *q++ = p[i];
+                         *q++ = '\'';
+                     *q++ = p[i];
                     }
                     p += wlen;
                     last_char = p[-1];
@@ -934,7 +934,7 @@ char *fossil_io_soap_correct_grammar(const char *text)
             }
             if (rep_punct)
             {
-                *q++ = c;
+             *q++ = c;
                 last_char = c;
                 p++;
                 continue;
@@ -947,7 +947,7 @@ char *fossil_io_soap_correct_grammar(const char *text)
             q--;
         }
 
-        *q++ = c;
+     *q++ = c;
         last_char = c;
         p++;
 
@@ -981,14 +981,14 @@ char *fossil_io_soap_correct_grammar(const char *text)
     // Ensure terminal punctuation
     if (q > out && !is_sentence_punct(q[-1]))
     {
-        *q++ = '.';
+     *q++ = '.';
     }
 
-    *q = '\0';
+ *q = '\0';
 
     // Remove trailing spaces
     while (q > out && isspace((unsigned char)q[-1]))
-        *(--q) = 0;
+     *(--q) = 0;
 
     (void)ellipsis;
     (void)after_punct;
@@ -1009,9 +1009,9 @@ fossil_io_soap_scores_t fossil_io_soap_score(const char *text)
 
     size_t len = strlen(text);
 
-    /* ----------------------------
-     * BASE READABILITY SIGNALS
-     * ---------------------------- */
+    /**----------------------------
+  * BASE READABILITY SIGNALS
+   *---------------------------- */
     if (len < 40)
     {
         s.readability -= 40;
@@ -1023,9 +1023,9 @@ fossil_io_soap_scores_t fossil_io_soap_score(const char *text)
         s.readability -= 10;
     }
 
-    /* ----------------------------
-     * SENTENCE ANALYSIS (ONCE)
-     * ---------------------------- */
+    /**----------------------------
+  * SENTENCE ANALYSIS (ONCE)
+   *---------------------------- */
     char **sentences = fossil_io_soap_split(text);
 
     int total_sent = 0;
@@ -1050,9 +1050,9 @@ fossil_io_soap_scores_t fossil_io_soap_score(const char *text)
     if (total_sent > 0 && long_sent * 2 > total_sent)
         s.readability -= 10;
 
-    /* ----------------------------
-     * CLARITY SIGNALS (INLINE SCAN)
-     * ---------------------------- */
+    /**----------------------------
+  * CLARITY SIGNALS (INLINE SCAN)
+   *---------------------------- */
     if (strchr(text, '\n'))
         s.clarity += 5;
 
@@ -1070,9 +1070,9 @@ fossil_io_soap_scores_t fossil_io_soap_score(const char *text)
     if (punct_count > (int)(len / 6))
         s.clarity -= 10;
 
-    /* ----------------------------
-     * WORD ANALYSIS (SINGLE PASS)
-     * ---------------------------- */
+    /**----------------------------
+  * WORD ANALYSIS (SINGLE PASS)
+   *---------------------------- */
     char **words = fossil_io_soap_split(text);
 
     int repeated = 0;
@@ -1140,9 +1140,9 @@ fossil_io_soap_scores_t fossil_io_soap_score(const char *text)
     if (allcaps > 0 && allcaps * 3 > wordcount)
         s.quality -= 10;
 
-    /* ----------------------------
-     * QUALITY SIGNALS (INLINE)
-     * ---------------------------- */
+    /**----------------------------
+  * QUALITY SIGNALS (INLINE)
+   *---------------------------- */
     int exclam = 0;
 
     for (const char *p = text; *p; p++)
@@ -1168,9 +1168,9 @@ fossil_io_soap_scores_t fossil_io_soap_score(const char *text)
         }
     }
 
-    /* ----------------------------
-     * FINAL CLAMP
-     * ---------------------------- */
+    /**----------------------------
+  * FINAL CLAMP
+   *---------------------------- */
     if (s.readability > 100) s.readability = 100;
     if (s.clarity > 100) s.clarity = 100;
     if (s.quality > 100) s.quality = 100;
@@ -1291,7 +1291,7 @@ static int detect_redundant(char **sentences)
             start_i++;
         char *end_i = start_i + strlen(start_i);
         while (end_i > start_i && (isspace((unsigned char)*(end_i - 1)) || ispunct((unsigned char)*(end_i - 1))))
-            *(--end_i) = 0;
+         *(--end_i) = 0;
 
         for (size_t j = i + 1; sentences[j]; j++)
         {
@@ -1304,7 +1304,7 @@ static int detect_redundant(char **sentences)
                 start_j++;
             char *end_j = start_j + strlen(start_j);
             while (end_j > start_j && (isspace((unsigned char)*(end_j - 1)) || ispunct((unsigned char)*(end_j - 1))))
-                *(--end_j) = 0;
+             *(--end_j) = 0;
 
             if (strcmp(start_i, start_j) == 0)
             {
@@ -1472,18 +1472,18 @@ int fossil_io_soap_detect(const char *text, const char *detector_id)
 
     const pattern_t *patterns = get_patterns(detector_id);
 
-    /* ----------------------------------------
-     * GLOBAL NORMALIZATION (ONE TIME ONLY)
-     * ---------------------------------------- */
+    /**----------------------------------------
+  * GLOBAL NORMALIZATION (ONE TIME ONLY)
+   *---------------------------------------- */
     char *norm = dupstr(text);
     if (!norm)
         return 0;
 
     strtolower(norm);
 
-    /* ----------------------------------------
-     * 1. DOCUMENT-LEVEL PATTERN SCAN
-     * ---------------------------------------- */
+    /**----------------------------------------
+  * 1. DOCUMENT-LEVEL PATTERN SCAN
+   *---------------------------------------- */
     if (patterns)
     {
         size_t len = strlen(norm);
@@ -1503,15 +1503,15 @@ int fossil_io_soap_detect(const char *text, const char *detector_id)
         }
     }
 
-    /* ----------------------------------------
-     * SPLIT ONCE (REUSED BELOW)
-     * ---------------------------------------- */
+    /**----------------------------------------
+  * SPLIT ONCE (REUSED BELOW)
+   *---------------------------------------- */
     char **sentences = fossil_io_soap_split(text);
     char **words = fossil_io_soap_split(text);
 
-    /* ----------------------------------------
-     * 2. SENTENCE-LEVEL SCAN
-     * ---------------------------------------- */
+    /**----------------------------------------
+  * 2. SENTENCE-LEVEL SCAN
+   *---------------------------------------- */
     if (!result && sentences)
     {
         for (size_t i = 0; sentences[i] && !result; i++)
@@ -1545,9 +1545,9 @@ int fossil_io_soap_detect(const char *text, const char *detector_id)
         }
     }
 
-    /* ----------------------------------------
-     * 3. WORD-LEVEL SCAN
-     * ---------------------------------------- */
+    /**----------------------------------------
+  * 3. WORD-LEVEL SCAN
+   *---------------------------------------- */
     if (!result && words)
     {
         int is_brain_rot = (strcmp(detector_id, "brain_rot") == 0);
@@ -1593,9 +1593,9 @@ int fossil_io_soap_detect(const char *text, const char *detector_id)
         }
     }
 
-    /* ----------------------------------------
-     * 4. STRUCTURAL DETECTION (ONCE ONLY)
-     * ---------------------------------------- */
+    /**----------------------------------------
+  * 4. STRUCTURAL DETECTION (ONCE ONLY)
+   *---------------------------------------- */
     if (!result && sentences && words)
     {
         if (strcmp(detector_id, "redundant") == 0)
@@ -1612,9 +1612,9 @@ int fossil_io_soap_detect(const char *text, const char *detector_id)
         }
     }
 
-    /* ----------------------------------------
-     * CLEANUP
-     * ---------------------------------------- */
+    /**----------------------------------------
+  * CLEANUP
+   *---------------------------------------- */
     free(norm);
 
     if (sentences)
@@ -1654,9 +1654,9 @@ char **fossil_io_soap_split(const char *text)
         }
     }
 
-    /* ----------------------------
-     * MODE 1: WORD SPLIT
-     * ---------------------------- */
+    /**----------------------------
+  * MODE 1: WORD SPLIT
+   *---------------------------- */
     if (!has_sentence_punct)
     {
         size_t cap = 16;
@@ -1713,9 +1713,9 @@ char **fossil_io_soap_split(const char *text)
         return out;
     }
 
-    /* ----------------------------
-     * MODE 2: SENTENCE SPLIT
-     * ---------------------------- */
+    /**----------------------------
+  * MODE 2: SENTENCE SPLIT
+   *---------------------------- */
 
     size_t cap = 16;
     size_t count = 0;
@@ -1797,8 +1797,8 @@ char *fossil_io_soap_reflow(const char *text, int width)
     size_t len = strlen(text);
 
     /*
-     * Initial capacity
-     */
+  * Initial capacity
+  */
     size_t cap = (len * 2) + 32;
 
     char *out = malloc(cap);
@@ -1811,8 +1811,8 @@ char *fossil_io_soap_reflow(const char *text, int width)
     const char *p = text;
 
     /*
-     * Index of last space in output buffer
-     */
+  * Index of last space in output buffer
+  */
     size_t last_space = (size_t)-1;
 
     while (*p)
@@ -1820,8 +1820,8 @@ char *fossil_io_soap_reflow(const char *text, int width)
         unsigned char c = (unsigned char)*p++;
 
         /*
-         * Grow buffer
-         */
+      * Grow buffer
+      */
         if ((oi + 4) >= cap)
         {
             cap *= 2;
@@ -1837,8 +1837,8 @@ char *fossil_io_soap_reflow(const char *text, int width)
         }
 
         /*
-         * Preserve explicit newlines
-         */
+      * Preserve explicit newlines
+      */
         if (c == '\n')
         {
             out[oi++] = '\n';
@@ -1850,13 +1850,13 @@ char *fossil_io_soap_reflow(const char *text, int width)
         }
 
         /*
-         * Normalize whitespace
-         */
+      * Normalize whitespace
+      */
         if (isspace(c))
         {
             /*
-             * Avoid duplicate spaces
-             */
+          * Avoid duplicate spaces
+          */
             if (oi > 0 &&
                 out[oi - 1] != ' ' &&
                 out[oi - 1] != '\n')
@@ -1874,8 +1874,8 @@ char *fossil_io_soap_reflow(const char *text, int width)
         col++;
 
         /*
-         * Wrap line
-         */
+      * Wrap line
+      */
         if (col >= (size_t)width)
         {
             if (last_space != (size_t)-1)
@@ -1895,8 +1895,8 @@ char *fossil_io_soap_reflow(const char *text, int width)
     }
 
     /*
-     * Trim trailing whitespace
-     */
+  * Trim trailing whitespace
+  */
     while (oi > 0 &&
            isspace((unsigned char)out[oi - 1]))
     {
@@ -1918,8 +1918,8 @@ char *fossil_io_soap_capitalize(const char *text, int mode)
         return NULL;
 
     /*
-     * Sentence capitalization
-     */
+  * Sentence capitalization
+  */
     if (mode == 0)
     {
         int capitalize = 1;
@@ -1929,23 +1929,23 @@ char *fossil_io_soap_capitalize(const char *text, int mode)
             unsigned char c = (unsigned char)*p;
 
             /*
-             * Capitalize first alphabetic character
-             */
+          * Capitalize first alphabetic character
+          */
             if (capitalize && isalpha(c))
             {
-                *p = (char)toupper(c);
+             *p = (char)toupper(c);
                 capitalize = 0;
                 continue;
             }
 
             /*
-             * Sentence boundaries
-             */
+          * Sentence boundaries
+          */
             if (c == '.' || c == '!' || c == '?')
             {
                 /*
-                 * Preserve ellipsis
-                 */
+              * Preserve ellipsis
+              */
                 if (c == '.' &&
                     p[1] == '.' &&
                     p[2] == '.')
@@ -1958,8 +1958,8 @@ char *fossil_io_soap_capitalize(const char *text, int mode)
             }
 
             /*
-             * Paragraph/newline capitalization
-             */
+          * Paragraph/newline capitalization
+          */
             if (c == '\n')
             {
                 capitalize = 1;
@@ -1968,8 +1968,8 @@ char *fossil_io_soap_capitalize(const char *text, int mode)
     }
 
     /*
-     * Title/word capitalization
-     */
+  * Title/word capitalization
+  */
     else if (mode == 1)
     {
         int capitalize = 1;
@@ -1979,14 +1979,14 @@ char *fossil_io_soap_capitalize(const char *text, int mode)
             unsigned char c = (unsigned char)*p;
 
             /*
-             * Word boundary
-             */
+          * Word boundary
+          */
             if (!isalpha(c))
             {
                 /*
-                 * Apostrophes stay inside words:
-                 * don't -> Don't
-                 */
+              * Apostrophes stay inside words:
+              * don't -> Don't
+              */
                 if (c != '\'')
                 {
                     capitalize = 1;
@@ -1997,7 +1997,7 @@ char *fossil_io_soap_capitalize(const char *text, int mode)
 
             if (capitalize)
             {
-                *p = (char)toupper(c);
+             *p = (char)toupper(c);
                 capitalize = 0;
             }
         }
@@ -2016,16 +2016,16 @@ char *fossil_io_soap_suggest(const char *text)
         return NULL;
 
     /*
-     * Light cleanup only.
-     * Do NOT destroy casing or punctuation.
-     */
+  * Light cleanup only.
+  * Do NOT destroy casing or punctuation.
+  */
     char *clean = fossil_io_soap_declutter(text);
     if (!clean)
         return NULL;
 
     /*
-     * Apply grammar improvements.
-     */
+  * Apply grammar improvements.
+  */
     char *corrected = fossil_io_soap_correct_grammar(clean);
     free(clean);
 
@@ -2033,8 +2033,8 @@ char *fossil_io_soap_suggest(const char *text)
         return NULL;
 
     /*
-     * Normalize spacing.
-     */
+  * Normalize spacing.
+  */
     size_t len = strlen(corrected);
     char *out = malloc(len + 2);
 
@@ -2057,20 +2057,20 @@ char *fossil_io_soap_suggest(const char *text)
         {
             if (!last_space)
             {
-                *dst++ = ' ';
+             *dst++ = ' ';
                 last_space = 1;
             }
 
             continue;
         }
 
-        *dst++ = (char)c;
+     *dst++ = (char)c;
         last_space = 0;
     }
 
     /*
-     * Trim trailing space
-     */
+  * Trim trailing space
+  */
     while (dst > out &&
            isspace((unsigned char)dst[-1]))
     {
@@ -2078,21 +2078,21 @@ char *fossil_io_soap_suggest(const char *text)
     }
 
     /*
-     * Ensure terminal punctuation
-     */
+  * Ensure terminal punctuation
+  */
     if (dst > out &&
         !is_sentence_punct(dst[-1]))
     {
-        *dst++ = '.';
+     *dst++ = '.';
     }
 
-    *dst = '\0';
+ *dst = '\0';
 
     free(corrected);
 
     /*
-     * Final sentence capitalization
-     */
+  * Final sentence capitalization
+  */
     char *final = fossil_io_soap_capitalize(out, 0);
 
     free(out);
@@ -2113,8 +2113,8 @@ char *fossil_io_soap_summarize(const char *text)
         return dupstr(text);
 
     /*
-     * Count valid sentences and total output size
-     */
+  * Count valid sentences and total output size
+  */
     size_t valid_count = 0;
     size_t total_len = 0;
 
@@ -2139,8 +2139,8 @@ char *fossil_io_soap_summarize(const char *text)
     }
 
     /*
-     * No usable sentences
-     */
+  * No usable sentences
+  */
     if (valid_count == 0)
     {
         for (size_t i = 0; sentences[i]; i++)
@@ -2152,8 +2152,8 @@ char *fossil_io_soap_summarize(const char *text)
     }
 
     /*
-     * Single sentence shortcut
-     */
+  * Single sentence shortcut
+  */
     if (valid_count == 1)
     {
         char *result = NULL;
@@ -2182,8 +2182,8 @@ char *fossil_io_soap_summarize(const char *text)
     }
 
     /*
-     * Build summary
-     */
+  * Build summary
+  */
     size_t cap = total_len + 32;
 
     char *out = malloc(cap);
@@ -2239,8 +2239,8 @@ char *fossil_io_soap_summarize(const char *text)
     }
 
     /*
-     * Trim trailing space
-     */
+  * Trim trailing space
+  */
     while (used > 0 &&
            isspace((unsigned char)out[used - 1]))
     {
@@ -2277,10 +2277,10 @@ char *fossil_io_soap_rewrite(const char *text)
     size_t len = strlen(stage2);
 
     /*
-     * punctuation normalization may expand text:
-     * "...!!!" -> ". !"
-     * allocate safer headroom
-     */
+  * punctuation normalization may expand text:
+  * "...!!!" -> ". !"
+  * allocate safer headroom
+  */
     size_t cap = (len * 2) + 32;
 
     char *stage3 = malloc(cap);
@@ -2294,13 +2294,13 @@ char *fossil_io_soap_rewrite(const char *text)
     free(stage2);
 
     /*
-     * final sentence cleanup/capitalization
-     */
+  * final sentence cleanup/capitalization
+  */
     finalize_sentences(stage3);
 
     /*
-     * formatting should ONLY handle layout
-     */
+  * formatting should ONLY handle layout
+  */
     char *final = fossil_io_soap_reflow(stage3, 80);
 
     free(stage3);
@@ -2347,7 +2347,7 @@ char *fossil_io_soap_format(const char *text)
 
             if (newline_count <= 2)
             {
-                *q++ = '\n';
+             *q++ = '\n';
             }
 
             col = 0;
@@ -2362,7 +2362,7 @@ char *fossil_io_soap_format(const char *text)
         {
             if (!last_space)
             {
-                *q++ = ' ';
+             *q++ = ' ';
                 col++;
                 last_space = 1;
             }
@@ -2374,11 +2374,11 @@ char *fossil_io_soap_format(const char *text)
         /* wrap long lines */
         if (col >= 72 && c != '\n')
         {
-            *q++ = '\n';
+         *q++ = '\n';
             col = 0;
         }
 
-        *q++ = c;
+     *q++ = c;
         col++;
     }
 
@@ -2391,7 +2391,7 @@ char *fossil_io_soap_format(const char *text)
         q--;
     }
 
-    *q = '\0';
+ *q = '\0';
 
     free(clean);
     return out;
@@ -2453,7 +2453,7 @@ char *fossil_io_soap_declutter(const char *text)
         if (c == '_' || c == '-')
         {
             if (q > out && q[-1] != ' ')
-                *q++ = ' ';
+             *q++ = ' ';
 
             space_pending = 0;
             prev = ' ';
@@ -2466,28 +2466,28 @@ char *fossil_io_soap_declutter(const char *text)
             q > out &&
             q[-1] != ' ')
         {
-            *q++ = ' ';
+         *q++ = ' ';
         }
 
         /*
-         * smart word splitting:
-         *
-         * camelCase
-         * PascalCase
-         * numberWord
-         * wordNumber
-         */
+      * smart word splitting:
+      *
+      * camelCase
+      * PascalCase
+      * numberWord
+      * wordNumber
+      */
 
         if (prev)
         {
             int split = 0;
 
             /*
-             * lowerCaseUpper
-             *
-             * example:
-             * helloWorld
-             */
+          * lowerCaseUpper
+          *
+          * example:
+          * helloWorld
+          */
             if (islower((unsigned char)prev) &&
                 isupper((unsigned char)c))
             {
@@ -2495,11 +2495,11 @@ char *fossil_io_soap_declutter(const char *text)
             }
 
             /*
-             * letterNumber
-             *
-             * example:
-             * version2
-             */
+          * letterNumber
+          *
+          * example:
+          * version2
+          */
             else if (isalpha((unsigned char)prev) &&
                      isdigit((unsigned char)c))
             {
@@ -2507,11 +2507,11 @@ char *fossil_io_soap_declutter(const char *text)
             }
 
             /*
-             * numberLetter
-             *
-             * example:
-             * 2Update
-             */
+          * numberLetter
+          *
+          * example:
+          * 2Update
+          */
             else if (isdigit((unsigned char)prev) &&
                      isalpha((unsigned char)c))
             {
@@ -2519,13 +2519,13 @@ char *fossil_io_soap_declutter(const char *text)
             }
 
             /*
-             * acronym handling:
-             *
-             * HTTPRequest
-             * XMLParser
-             *
-             * split before trailing lowercase transition
-             */
+          * acronym handling:
+          *
+          * HTTPRequest
+          * XMLParser
+          *
+          * split before trailing lowercase transition
+          */
             else if (isupper((unsigned char)prev) &&
                      isupper((unsigned char)c) &&
                      islower((unsigned char)p[1]))
@@ -2537,11 +2537,11 @@ char *fossil_io_soap_declutter(const char *text)
                 q > out &&
                 q[-1] != ' ')
             {
-                *q++ = ' ';
+             *q++ = ' ';
             }
         }
 
-        *q++ = c;
+     *q++ = c;
 
         prev = c;
         space_pending = 0;
@@ -2556,7 +2556,7 @@ char *fossil_io_soap_declutter(const char *text)
         q--;
     }
 
-    *q = '\0';
+ *q = '\0';
 
     return out;
 }
@@ -2608,7 +2608,7 @@ char *fossil_io_soap_punctuate(const char *text)
         if (isspace((unsigned char)c))
         {
             if (q > out && q[-1] != ' ')
-                *q++ = ' ';
+             *q++ = ' ';
 
             p++;
             continue;
@@ -2620,7 +2620,7 @@ char *fossil_io_soap_punctuate(const char *text)
             dots++;
 
             if (dots <= 3)
-                *q++ = '.';
+             *q++ = '.';
 
             p++;
 
@@ -2652,7 +2652,7 @@ char *fossil_io_soap_punctuate(const char *text)
             sentence_start = 0;
         }
 
-        *q++ = c;
+     *q++ = c;
 
         /* detect sentence endings */
         if (c == '.' || c == '!' || c == '?')
@@ -2680,7 +2680,7 @@ char *fossil_io_soap_punctuate(const char *text)
                     next != '\'' &&
                     next != ')' )
                 {
-                    *q++ = ' ';
+                 *q++ = ' ';
                 }
             }
         }
@@ -2696,10 +2696,10 @@ char *fossil_io_soap_punctuate(const char *text)
     if (q > out &&
         !is_sentence_punct(q[-1]))
     {
-        *q++ = '.';
+     *q++ = '.';
     }
 
-    *q = '\0';
+ *q = '\0';
 
     return out;
 }

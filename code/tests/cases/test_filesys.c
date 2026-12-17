@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include <fossil/maip/framework.h>
 
@@ -500,7 +500,7 @@ static int test_rewrite_truncate(void *buf, size_t *size, void *user_data)
     if (!size) return -1;
     size_t max_size = (size_t)(uintptr_t)user_data;
     if (*size > max_size) {
-        *size = max_size;
+     *size = max_size;
     }
     return 0;
 }

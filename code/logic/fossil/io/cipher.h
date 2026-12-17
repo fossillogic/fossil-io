@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #ifndef FOSSIL_IO_CIPHER_H
 #define FOSSIL_IO_CIPHER_H
@@ -135,43 +135,43 @@ namespace fossil::io
 {
 
     /**
-     * Cipher
-     *
-     * Thin C++ wrapper around Fossil IO cipher encode/decode API.
-     *
-     * This class:
-     *  - Owns returned buffers safely
-     *  - Does not throw
-     *  - Does not allocate unless the C layer does
-     *  - Is header-only and ABI-neutral
-     */
+  * Cipher
+  *
+  * Thin C++ wrapper around Fossil IO cipher encode/decode API.
+  *
+  * This class:
+  *  - Owns returned buffers safely
+  *  - Does not throw
+  *  - Does not allocate unless the C layer does
+  *  - Is header-only and ABI-neutral
+  */
     class Cipher
     {
     public:
         /**
-         * Encode text using a named cipher.
-         *
-         * Internal logic:
-         *   - Ciphers are registered in cipher_table[].
-         *   - Lookup is performed by string ID (case-insensitive).
-         *   - The encode API selects the cipher and calls its function.
-         *   - Returns a newly allocated string (caller must free).
-         *   - If an unknown cipher ID is provided, returns an empty string.
-         *
-         * Available cipher string IDs:
-         *   - "caesar"
-         *   - "vigenere"
-         *   - "base64"
-         *   - "base32"
-         *   - "binary"
-         *   - "morse"
-         *   - "baconian"
-         *   - "railfence"
-         *   - "haxor"
-         *   - "leet"
-         *   - "rot13"
-         *   - "atbash"
-         */
+      * Encode text using a named cipher.
+      *
+      * Internal logic:
+      *   - Ciphers are registered in cipher_table[].
+      *   - Lookup is performed by string ID (case-insensitive).
+      *   - The encode API selects the cipher and calls its function.
+      *   - Returns a newly allocated string (caller must free).
+      *   - If an unknown cipher ID is provided, returns an empty string.
+      *
+      * Available cipher string IDs:
+      *   - "caesar"
+      *   - "vigenere"
+      *   - "base64"
+      *   - "base32"
+      *   - "binary"
+      *   - "morse"
+      *   - "baconian"
+      *   - "railfence"
+      *   - "haxor"
+      *   - "leet"
+      *   - "rot13"
+      *   - "atbash"
+      */
         static std::string encode(const std::string &text,
                                   const std::string &cipher_id)
         {
@@ -179,29 +179,29 @@ namespace fossil::io
         }
 
         /**
-         * Decode text using a named cipher.
-         *
-         * Internal logic:
-         *   - Ciphers are registered in cipher_table[].
-         *   - Lookup is performed by string ID (case-insensitive).
-         *   - The decode API selects the cipher and calls its function.
-         *   - Returns a newly allocated string (caller must free).
-         *   - If an unknown cipher ID is provided, returns an empty string.
-         *
-         * Available cipher string IDs:
-         *   - "caesar"
-         *   - "vigenere"
-         *   - "base64"
-         *   - "base32"
-         *   - "binary"
-         *   - "morse"
-         *   - "baconian"
-         *   - "railfence"
-         *   - "haxor"
-         *   - "leet"
-         *   - "rot13"
-         *   - "atbash"
-         */
+      * Decode text using a named cipher.
+      *
+      * Internal logic:
+      *   - Ciphers are registered in cipher_table[].
+      *   - Lookup is performed by string ID (case-insensitive).
+      *   - The decode API selects the cipher and calls its function.
+      *   - Returns a newly allocated string (caller must free).
+      *   - If an unknown cipher ID is provided, returns an empty string.
+      *
+      * Available cipher string IDs:
+      *   - "caesar"
+      *   - "vigenere"
+      *   - "base64"
+      *   - "base32"
+      *   - "binary"
+      *   - "morse"
+      *   - "baconian"
+      *   - "railfence"
+      *   - "haxor"
+      *   - "leet"
+      *   - "rot13"
+      *   - "atbash"
+      */
         static std::string decode(const std::string &text,
                                   const std::string &cipher_id)
         {

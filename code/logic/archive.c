@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #include "fossil/io/archive.h"
 #include "fossil/io/cstring.h"
@@ -94,7 +94,7 @@ static bool fossil_io_create_directories(const char *path)
         if (*p)
         {
             char sep = *p;
-            *p = '\0';
+         *p = '\0';
 
 #ifdef _WIN32
             CreateDirectoryA(path_copy, NULL);
@@ -102,7 +102,7 @@ static bool fossil_io_create_directories(const char *path)
             mkdir(path_copy, 0755);
 #endif
 
-            *p = sep;
+         *p = sep;
             p++;
         }
     }
@@ -214,7 +214,7 @@ fossil_io_archive_t *fossil_io_archive_create(const char *path, fossil_io_archiv
             last_slash = strrchr(path_copy, '\\');
         if (last_slash)
         {
-            *last_slash = '\0';
+         *last_slash = '\0';
             fossil_io_create_directories(path_copy);
         }
         fossil_io_cstring_free(path_copy);
@@ -258,7 +258,7 @@ ssize_t fossil_io_archive_list(fossil_io_archive_t *archive, fossil_io_archive_e
 
     if (archive->entry_count == 0)
     {
-        *entries = NULL;
+     *entries = NULL;
         return 0;
     }
 
@@ -284,7 +284,7 @@ ssize_t fossil_io_archive_list(fossil_io_archive_t *archive, fossil_io_archive_e
 
     if (unique_count == 0)
     {
-        *entries = NULL;
+     *entries = NULL;
         return 0;
     }
 
@@ -330,7 +330,7 @@ ssize_t fossil_io_archive_list(fossil_io_archive_t *archive, fossil_io_archive_e
         }
     }
 
-    *entries = entry_copy;
+ *entries = entry_copy;
     return (ssize_t)unique_count;
 }
 
@@ -511,7 +511,7 @@ bool fossil_io_archive_extract_file(fossil_io_archive_t *archive, const char *en
             last_slash = strrchr(dest_copy, '\\');
         if (last_slash)
         {
-            *last_slash = '\0';
+         *last_slash = '\0';
             fossil_io_create_directories(dest_copy);
         }
         fossil_io_cstring_free(dest_copy);

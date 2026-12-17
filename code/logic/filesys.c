@@ -1,5 +1,5 @@
 /**
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  * Project: Fossil Logic
  *
  * This file is part of the Fossil Logic project, which aims to develop
@@ -20,7 +20,7 @@
  * Date: 04/05/2013
  *
  * Copyright (C) 2013-Current Fossil Logic. All rights reserved.
- * -----------------------------------------------------------------------------
+  *-----------------------------------------------------------------------------
  */
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -79,9 +79,10 @@ fossil_io_filesys_file_t *_FOSSIL_STDERR;
 #define FOSSIL_MERGE_CONCAT 1
 #define FOSSIL_MERGE_INTERLEAVE 2
 
-/* ------------------------------------------------------------
+/**------------------------------------------------------------
  * Internal hash algorithms
- * ------------------------------------------------------------ */
+ *------------------------------------------------------------ */
+//
 
 static inline uint64_t rotl64(uint64_t x, unsigned int r)
 {
@@ -151,9 +152,10 @@ static uint64_t hash_fnv1a(FILE *f)
     return hash;
 }
 
-/* ------------------------------------------------------------
+/**------------------------------------------------------------
  * Internal utilites and platform abstractions
- * ------------------------------------------------------------ */
+ *------------------------------------------------------------ */
+//
 
 int32_t fossil_path_resolve(const char *path, char *out, size_t max_len)
 {
@@ -748,9 +750,10 @@ static int remove_recursive(const char *path)
 #endif
 }
 
-/* ------------------------------------------------------------
+/**------------------------------------------------------------
  * Thread / Mutex Abstraction
- * ------------------------------------------------------------ */
+ *------------------------------------------------------------ */
+//
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -803,9 +806,10 @@ static int fossil_mutex_unlock(fossil_io_filesys_lock_t *lock)
     return 0;
 }
 
-/* ------------------------------------------------------------
+/**------------------------------------------------------------
  * General Filesystem Operations
- * ------------------------------------------------------------ */
+ *------------------------------------------------------------ */
+//
 
 static void fossil_generate_id(const char *path, char *out, size_t len)
 {
@@ -2107,13 +2111,13 @@ int32_t fossil_io_filesys_dir_create(const char *path, bool recursive)
     {
         if (*p == '/' || *p == '\\')
         {
-            *p = '\0';
+         *p = '\0';
 #if defined(_WIN32)
             _mkdir(tmp);
 #else
             mkdir(tmp, 0755);
 #endif
-            *p = PATH_SEP;
+         *p = PATH_SEP;
         }
     }
 
@@ -2137,7 +2141,7 @@ int32_t fossil_io_filesys_dir_list(
     if (!path || !entries || !out_count)
         return -1;
 
-    *out_count = 0;
+ *out_count = 0;
 
 #if defined(_WIN32)
 
@@ -2685,7 +2689,7 @@ int32_t fossil_io_filesys_link_resolve(
 
         char *slash = strrchr(dir, '/');
         if (slash)
-            *slash = '\0';
+         *slash = '\0';
         else
             snprintf(dir, sizeof(dir), ".");
 
@@ -2716,7 +2720,7 @@ int32_t fossil_io_filesys_link_is_symbolic(
     if (attr == INVALID_FILE_ATTRIBUTES)
         return -1;
 
-    *is_symbolic = (attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+ *is_symbolic = (attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
     return 0;
 
 #else
@@ -2725,7 +2729,7 @@ int32_t fossil_io_filesys_link_is_symbolic(
     if (lstat(link_path, &st) != 0)
         return -1;
 
-    *is_symbolic = S_ISLNK(st.st_mode);
+ *is_symbolic = S_ISLNK(st.st_mode);
     return 0;
 
 #endif
@@ -3035,11 +3039,11 @@ char *fossil_io_filesys_path_normalize(const char *path)
     for (const char *s = path; *s; ++s)
     {
         if (*s == '\\')
-            *p++ = '/';
+         *p++ = '/';
         else
-            *p++ = *s;
+         *p++ = *s;
     }
-    *p = '\0';
+ *p = '\0';
 #else
     strncpy(normalized, path, PATH_MAX - 1);
     normalized[PATH_MAX - 1] = '\0';
