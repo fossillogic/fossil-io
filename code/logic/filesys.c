@@ -2778,8 +2778,12 @@ int32_t fossil_io_filesys_dir_list(
 static int dir_walk_internal(
     const char *path,
     int (*callback)(const fossil_io_filesys_obj_t *, void *),
-    void *user_data)
+    void *user_data,
+    unsigned int depth)
 {
+    if (depth > FILESYS_MAX_RECURSION_DEPTH)
+        return -1;
+
     fossil_io_filesys_obj_t obj;
     memset(&obj, 0, sizeof(obj));
 
@@ -2812,7 +2816,7 @@ static int dir_walk_internal(
         char full[FOSSIL_FILESYS_MAX_PATH];
         snprintf(full, sizeof(full), "%s\\%s", path, fd.cFileName);
 
-        rc = dir_walk_internal(full, callback, user_data);
+        rc = dir_walk_internal(full, callback, user_data, depth + 1);
         if (rc != 0)
         {
             FindClose(h);
@@ -2843,7 +2847,7 @@ static int dir_walk_internal(
         char full[512];
         snprintf(full, sizeof(full), "%s/%s", path, entry->d_name);
 
-        rc = dir_walk_internal(full, callback, user_data);
+        rc = dir_walk_internal(full, callback, user_data, depth + 1);
         if (rc != 0)
         {
             closedir(dir);
@@ -3034,7 +3038,7 @@ int32_t fossil_io_filesys_dir_walk(
     if (!path || !callback)
         return -1;
 
-    return dir_walk_internal(path, callback, user_data);
+    return dir_walk_internal(path, callback, user_data, 0);
 }
 
 int32_t fossil_io_filesys_dir_merge(
