@@ -773,11 +773,15 @@ static int fossil_mutex_init(fossil_io_filesys_lock_t *lock)
     if (!lock->handle)
         return -1;
 #else
-    lock->handle = malloc(sizeof(pthread_mutex_t));
+    lock->handle = calloc(1, sizeof(pthread_mutex_t));
     if (!lock->handle)
         return -1;
     if (pthread_mutex_init((pthread_mutex_t *)lock->handle, NULL) != 0)
+    {
+        free(lock->handle);
+        lock->handle = NULL;
         return -1;
+    }
 #endif
 
     lock->locked = false;
@@ -786,10 +790,15 @@ static int fossil_mutex_init(fossil_io_filesys_lock_t *lock)
 
 static int fossil_mutex_lock(fossil_io_filesys_lock_t *lock)
 {
+    if (!lock || !lock->handle)
+        return -1;
+
 #if defined(_WIN32)
-    WaitForSingleObject(lock->handle, INFINITE);
+    if (WaitForSingleObject(lock->handle, INFINITE) != WAIT_OBJECT_0)
+        return -1;
 #else
-    pthread_mutex_lock((pthread_mutex_t *)lock->handle);
+    if (pthread_mutex_lock((pthread_mutex_t *)lock->handle) != 0)
+        return -1;
 #endif
     lock->locked = true;
     return 0;
@@ -797,10 +806,15 @@ static int fossil_mutex_lock(fossil_io_filesys_lock_t *lock)
 
 static int fossil_mutex_unlock(fossil_io_filesys_lock_t *lock)
 {
+    if (!lock || !lock->handle)
+        return -1;
+
 #if defined(_WIN32)
-    ReleaseMutex(lock->handle);
+    if (!ReleaseMutex(lock->handle))
+        return -1;
 #else
-    pthread_mutex_unlock((pthread_mutex_t *)lock->handle);
+    if (pthread_mutex_unlock((pthread_mutex_t *)lock->handle) != 0)
+        return -1;
 #endif
     lock->locked = false;
     return 0;
@@ -1153,8 +1167,22 @@ int32_t fossil_io_filesys_swap(const char *path1, const char *path2)
     if (!path1 || !path2)
         return -1;
 
+    /* A self-swap is not a swap; leave the file untouched and report failure. */
+    if (strcmp(path1, path2) == 0)
+        return -1;
+
+    struct stat st;
+    if (lstat(path1, &st) != 0 || lstat(path2, &st) != 0)
+        return -1;
+
     char tmp[FOSSIL_FILESYS_MAX_PATH];
-    snprintf(tmp, sizeof(tmp), "%s.swap.tmp", path1);
+    int tmp_len = snprintf(tmp, sizeof(tmp), "%s.swap.tmp", path1);
+    if (tmp_len < 0 || (size_t)tmp_len >= sizeof(tmp))
+        return -1;
+
+    /* Do not overwrite an existing file while staging the swap. */
+    if (lstat(tmp, &st) == 0 || errno != ENOENT)
+        return -1;
 
     /* Step 1: path1 -> tmp */
     if (rename(path1, tmp) != 0)
@@ -1186,15 +1214,16 @@ int32_t fossil_io_filesys_deduplicate(const char *path, bool recursive)
 
     dedup_entry_t table[DEDUP_MAX];
     size_t count = 0;
-    int removed = 0;
 
-#if defined(_WIN32)
-    removed += dedup_walk(path, recursive, table, &count);
-#else
-    removed += dedup_walk(path, recursive, table, &count);
-#endif
+    /*
+     * deduplicate reports success/failure, not the number of removed files.
+     * The walk helper may return a removal count, while this public API
+     * follows the filesystem convention: 0 on success and -1 on failure.
+     */
+    if (dedup_walk(path, recursive, table, &count) < 0)
+        return -1;
 
-    return removed;
+    return 0;
 }
 
 int32_t fossil_io_filesys_stat(const char *path, fossil_io_filesys_obj_t *obj)
@@ -1212,6 +1241,186 @@ int32_t fossil_io_filesys_stat(const char *path, fossil_io_filesys_obj_t *obj)
 
     return 0;
 }
+
+static int filesys_pattern_match(const char *pattern, const char *text)
+{
+    const char *star = NULL;
+    const char *retry = NULL;
+
+    while (*text)
+    {
+        if (*pattern == '?' || *pattern == *text)
+        {
+            pattern++;
+            text++;
+        }
+        else if (*pattern == '*')
+        {
+            star = pattern++;
+            retry = text;
+        }
+        else if (star)
+        {
+            pattern = star + 1;
+            text = ++retry;
+        }
+        else
+        {
+            return 0;
+        }
+    }
+
+    while (*pattern == '*')
+        pattern++;
+    return *pattern == '\0';
+}
+
+static int filesys_search_walk(const char *path, const char *pattern,
+                               bool recursive, fossil_io_filesys_obj_t *results,
+                               size_t max_results, size_t *out_count)
+{
+#if defined(_WIN32)
+    WIN32_FIND_DATAA entry;
+    char search[FOSSIL_FILESYS_MAX_PATH];
+    int n = snprintf(search, sizeof(search), "%s\\*", path);
+    if (n < 0 || (size_t)n >= sizeof(search))
+        return -1;
+
+    HANDLE handle = FindFirstFileA(search, &entry);
+    if (handle == INVALID_HANDLE_VALUE)
+        return -1;
+
+    int rc = 0;
+    do
+    {
+        if (!strcmp(entry.cFileName, ".") || !strcmp(entry.cFileName, ".."))
+            continue;
+
+        char full[FOSSIL_FILESYS_MAX_PATH];
+        n = snprintf(full, sizeof(full), "%s\\%s", path, entry.cFileName);
+        if (n < 0 || (size_t)n >= sizeof(full))
+        {
+            rc = -1;
+            break;
+        }
+
+        if (filesys_pattern_match(pattern, entry.cFileName) ||
+            filesys_pattern_match(pattern, full))
+        {
+            if (*out_count >= max_results ||
+                fossil_io_filesys_stat(full, &results[*out_count]) != 0)
+            {
+                rc = -1;
+                break;
+            }
+            (*out_count)++;
+            if (*out_count == max_results)
+                break;
+        }
+
+        if (recursive && (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+            !(entry.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+        {
+            rc = filesys_search_walk(full, pattern, true, results,
+                                     max_results, out_count);
+            if (rc != 0 || *out_count == max_results)
+                break;
+        }
+    } while (FindNextFileA(handle, &entry));
+
+    FindClose(handle);
+    return rc;
+#else
+    DIR *dir = opendir(path);
+    if (!dir)
+        return -1;
+
+    int rc = 0;
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, ".."))
+            continue;
+
+        char full[PATH_MAX];
+        int n = snprintf(full, sizeof(full), "%s/%s", path, entry->d_name);
+        if (n < 0 || (size_t)n >= sizeof(full))
+        {
+            rc = -1;
+            break;
+        }
+
+        struct stat st;
+        if (lstat(full, &st) != 0)
+        {
+            rc = -1;
+            break;
+        }
+
+        if (filesys_pattern_match(pattern, entry->d_name) ||
+            filesys_pattern_match(pattern, full))
+        {
+            if (*out_count >= max_results ||
+                fossil_io_filesys_stat(full, &results[*out_count]) != 0)
+            {
+                rc = -1;
+                break;
+            }
+            (*out_count)++;
+            if (*out_count == max_results)
+                break;
+        }
+
+        if (recursive && S_ISDIR(st.st_mode))
+        {
+            rc = filesys_search_walk(full, pattern, true, results,
+                                     max_results, out_count);
+            if (rc != 0 || *out_count == max_results)
+                break;
+        }
+    }
+
+    closedir(dir);
+    return rc;
+#endif
+}
+
+int32_t fossil_io_filesys_search(const char *path, const char *pattern, bool recursive,
+                                 fossil_io_filesys_obj_t *results, size_t max_results,
+                                 size_t *out_count)
+{
+    if (!path || !*path || !pattern || !*pattern || !out_count ||
+        (max_results > 0 && !results))
+        return -1;
+
+    *out_count = 0;
+    if (max_results == 0)
+        return 0;
+
+    return filesys_search_walk(path, pattern, recursive, results,
+                               max_results, out_count);
+}
+
+int32_t fossil_io_filesys_show(const char *path, char *output, size_t max_len)
+{
+    if (!path || !output || max_len == 0)
+        return -1;
+
+    fossil_io_filesys_obj_t obj;
+    if (fossil_io_filesys_stat(path, &obj) != 0)
+        return -1;
+
+    int n = snprintf(output, max_len, "%s: %s (%zu bytes)", obj.path,
+                     fossil_io_filesys_type_string(obj.type), obj.size);
+    if (n < 0 || (size_t)n >= max_len)
+    {
+        output[max_len - 1] = '\0';
+        return -1;
+    }
+    return 0;
+}
+
+//
 
 int32_t fossil_io_filesys_file_format(const char *path, char *format_out, size_t max_len)
 {
@@ -1808,6 +2017,184 @@ int32_t fossil_io_filesys_file_merge(
     fclose(b);
     fclose(out);
     return 0;
+}
+
+/**
+ * @brief Create a backup copy of a file.
+ *
+ * @param path Path to the file to back up
+ * @param backup_path Path for the backup copy
+ * @param preserve_meta Preserve permissions and timestamps
+ * @return 0 on success, negative error code on failure
+ */
+static int copy_file_metadata(const char *src, const char *dest)
+{
+#if defined(_WIN32)
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    if (!GetFileAttributesExA(src, GetFileExInfoStandard, &data))
+        return -1;
+
+    HANDLE file = CreateFileA(dest, FILE_WRITE_ATTRIBUTES,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+        return -1;
+
+    int result = SetFileTime(file, NULL, &data.ftLastAccessTime, &data.ftLastWriteTime) ? 0 : -1;
+    CloseHandle(file);
+    return result;
+#else
+    struct stat st;
+    if (stat(src, &st) != 0 || chmod(dest, st.st_mode) != 0)
+        return -1;
+
+    struct utimbuf times;
+    times.actime = st.st_atime;
+    times.modtime = st.st_mtime;
+    return utime(dest, &times);
+#endif
+}
+
+int32_t fossil_io_filesys_file_backup(const char *path, const char *backup_path, bool preserve_meta)
+{
+    if (!path || !backup_path || !*path || !*backup_path)
+        return -1;
+
+    if (fossil_io_filesys_copy(path, backup_path, preserve_meta) != 0)
+        return -1;
+    if (preserve_meta && copy_file_metadata(path, backup_path) != 0)
+        return -1;
+    return 0;
+}
+
+/**
+ * @brief Restore a file from a backup copy.
+ *
+ * @param backup_path Path to the backup copy
+ * @param path Path to restore (and potentially overwrite)
+ * @param preserve_meta Preserve permissions and timestamps from the backup
+ * @return 0 on success, negative error code on failure
+ */
+int32_t fossil_io_filesys_file_backup_restore(const char *backup_path, const char *path, bool preserve_meta)
+{
+    if (!backup_path || !path || !*backup_path || !*path)
+        return -1;
+
+    if (fossil_io_filesys_copy(backup_path, path, preserve_meta) != 0)
+        return -1;
+    if (preserve_meta && copy_file_metadata(backup_path, path) != 0)
+        return -1;
+    return 0;
+}
+
+/**
+ * @brief Recover a file from its most recent available backup.
+ *
+ * @param path Path of the file to recover
+ * @param backup_dir Directory containing backups for the file
+ * @param preserve_meta Preserve permissions and timestamps from the backup
+ * @return 0 on success, negative error code on failure
+ */
+static const char *filesys_basename(const char *path)
+{
+    const char *base = path;
+    for (const char *p = path; *p; ++p)
+    {
+        if (*p == '/' || *p == '\\')
+            base = p + 1;
+    }
+    return base;
+}
+
+static int is_file_backup_name(const char *name, const char *base)
+{
+    size_t len = strlen(base);
+    if (strncmp(name, base, len) != 0 || name[len] != '.')
+        return 0;
+
+    const char *suffix = name + len + 1;
+    size_t suffix_len = strlen(suffix);
+    if (strncmp(suffix, "bak", 3) == 0 || strncmp(suffix, "backup", 6) == 0)
+        return 1;
+    return suffix_len > 4 && strcmp(suffix + suffix_len - 4, ".bak") == 0;
+}
+
+int32_t fossil_io_filesys_file_recover(const char *path, const char *backup_dir, bool preserve_meta)
+{
+    if (!path || !backup_dir || !*path || !*backup_dir)
+        return -1;
+
+    const char *base = filesys_basename(path);
+    if (!*base)
+        return -1;
+
+    char newest[FOSSIL_FILESYS_MAX_PATH] = "";
+    time_t newest_time = (time_t)0;
+    int found = 0;
+
+#if defined(_WIN32)
+    char search[FOSSIL_FILESYS_MAX_PATH];
+    int n = snprintf(search, sizeof(search), "%s\\*", backup_dir);
+    if (n < 0 || (size_t)n >= sizeof(search))
+        return -1;
+
+    WIN32_FIND_DATAA entry;
+    HANDLE handle = FindFirstFileA(search, &entry);
+    if (handle == INVALID_HANDLE_VALUE)
+        return -1;
+    do
+    {
+        if ((entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
+            !is_file_backup_name(entry.cFileName, base))
+            continue;
+
+        char candidate[FOSSIL_FILESYS_MAX_PATH];
+        n = snprintf(candidate, sizeof(candidate), "%s\\%s", backup_dir, entry.cFileName);
+        if (n < 0 || (size_t)n >= sizeof(candidate))
+            continue;
+        struct stat st;
+        if (stat(candidate, &st) == 0 && (!found || st.st_mtime > newest_time))
+        {
+            strcpy(newest, candidate);
+            newest_time = st.st_mtime;
+            found = 1;
+        }
+    } while (FindNextFileA(handle, &entry));
+    FindClose(handle);
+#else
+    DIR *dir = opendir(backup_dir);
+    if (!dir)
+        return -1;
+
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (!is_file_backup_name(entry->d_name, base))
+            continue;
+
+        char candidate[FOSSIL_FILESYS_MAX_PATH];
+        size_t dir_len = strlen(backup_dir);
+        int n = snprintf(candidate, sizeof(candidate), "%s%s%s", backup_dir,
+                         (dir_len > 0 && backup_dir[dir_len - 1] == '/') ? "" : "/",
+                         entry->d_name);
+        if (n < 0 || (size_t)n >= sizeof(candidate))
+            continue;
+
+        struct stat st;
+        if (lstat(candidate, &st) == 0 && S_ISREG(st.st_mode) &&
+            (!found || st.st_mtime > newest_time))
+        {
+            strcpy(newest, candidate);
+            newest_time = st.st_mtime;
+            found = 1;
+        }
+    }
+    closedir(dir);
+#endif
+
+    if (!found)
+        return -1;
+    return fossil_io_filesys_file_backup_restore(newest, path, preserve_meta);
 }
 
 int32_t fossil_io_filesys_file_split(
@@ -3050,36 +3437,64 @@ static fossil_io_filesys_lock_t g_tx_lock;
 
 int32_t fossil_io_filesys_tx_init(void)
 {
+    /* Initializing an already-live lock can destroy its state or block
+       callers that are holding it.  Keep initialization idempotent. */
+    if (g_tx_lock.handle)
+        return 0;
+
     return fossil_mutex_init(&g_tx_lock);
 }
 
 int32_t fossil_io_filesys_tx_begin(void)
 {
-    if (!g_tx_lock.handle)
-        return fossil_io_filesys_tx_init();
+    int32_t rc;
 
-    return fossil_mutex_lock(&g_tx_lock);
+    rc = fossil_io_filesys_tx_init();
+    if (rc != 0)
+        return rc;
+
+    /* Nested begins must not enter a blocking lock call. */
+    if (g_tx_lock.locked)
+        return -1;
+
+    rc = fossil_mutex_lock(&g_tx_lock);
+    if (rc != 0)
+        return rc;
+
+    /* Only report the transaction as active after the lock succeeds. */
+    g_tx_lock.locked = 1;
+    return 0;
 }
 
 int32_t fossil_io_filesys_tx_commit(void)
 {
+    int32_t rc;
+
     if (!g_tx_lock.handle || !g_tx_lock.locked)
         return -1;
 
-    return fossil_mutex_unlock(&g_tx_lock);
+    rc = fossil_mutex_unlock(&g_tx_lock);
+    if (rc == 0)
+        g_tx_lock.locked = 0;
+    return rc;
 }
 
 int32_t fossil_io_filesys_tx_rollback(void)
 {
+    int32_t rc;
+
     if (!g_tx_lock.handle || !g_tx_lock.locked)
         return -1;
 
-    return fossil_mutex_unlock(&g_tx_lock);
+    rc = fossil_mutex_unlock(&g_tx_lock);
+    if (rc == 0)
+        g_tx_lock.locked = 0;
+    return rc;
 }
 
 int32_t fossil_io_filesys_tx_is_active(void)
 {
-    return (g_tx_lock.locked) ? 1 : 0;
+    return (g_tx_lock.handle && g_tx_lock.locked) ? 1 : 0;
 }
 
 /* Path / Utility Operations */
@@ -3289,6 +3704,74 @@ int fossil_io_filesys_set_times(const char *path, time_t accessed_at, time_t mod
 #endif
 }
 
+fossil_io_filesys_type_t fossil_io_filesys_type(const char *path)
+{
+    if (!path || !*path)
+        return FOSSIL_FILESYS_TYPE_UNKNOWN;
+
+#if defined(_WIN32)
+    DWORD attributes = GetFileAttributesA(path);
+    if (attributes == INVALID_FILE_ATTRIBUTES)
+        return FOSSIL_FILESYS_TYPE_UNKNOWN;
+
+    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
+        return FOSSIL_FILESYS_TYPE_LINK;
+
+    if (attributes & FILE_ATTRIBUTE_HIDDEN)
+        return FOSSIL_FILESYS_TYPE_HIDDEN;
+
+    if (attributes & FILE_ATTRIBUTE_DIRECTORY)
+        return FOSSIL_FILESYS_TYPE_DIR;
+
+    const char *base = path;
+    const char *separator = strrchr(path, '\\');
+    if (separator)
+        base = separator + 1;
+
+    if (base[0] == '.')
+        return FOSSIL_FILESYS_TYPE_HIDDEN;
+
+    const char *dot = strrchr(base, '.');
+    if (dot && (strcmp(dot, ".zip") == 0 || strcmp(dot, ".tar") == 0 ||
+                strcmp(dot, ".gz") == 0 || strcmp(dot, ".bz2") == 0 ||
+                strcmp(dot, ".7z") == 0 || strcmp(dot, ".rar") == 0))
+        return FOSSIL_FILESYS_TYPE_ARCHIVE;
+
+    return FOSSIL_FILESYS_TYPE_FILE;
+#else
+    struct stat st;
+    if (lstat(path, &st) != 0)
+        return FOSSIL_FILESYS_TYPE_UNKNOWN;
+
+    if (S_ISLNK(st.st_mode))
+        return FOSSIL_FILESYS_TYPE_LINK;
+
+    const char *base = path;
+    const char *separator = strrchr(path, '/');
+    if (separator)
+        base = separator + 1;
+
+    if (base[0] == '.' && strcmp(base, ".") != 0 && strcmp(base, "..") != 0)
+        return FOSSIL_FILESYS_TYPE_HIDDEN;
+
+    if (S_ISDIR(st.st_mode))
+        return FOSSIL_FILESYS_TYPE_DIR;
+
+    if (S_ISREG(st.st_mode))
+    {
+        const char *dot = strrchr(base, '.');
+        if (dot && (strcmp(dot, ".zip") == 0 || strcmp(dot, ".tar") == 0 ||
+                    strcmp(dot, ".gz") == 0 || strcmp(dot, ".bz2") == 0 ||
+                    strcmp(dot, ".7z") == 0 || strcmp(dot, ".rar") == 0))
+            return FOSSIL_FILESYS_TYPE_ARCHIVE;
+
+        return FOSSIL_FILESYS_TYPE_FILE;
+    }
+
+    return FOSSIL_FILESYS_TYPE_UNKNOWN;
+#endif
+}
+
 const char *fossil_io_filesys_type_string(fossil_io_filesys_type_t type)
 {
     switch (type)
@@ -3301,6 +3784,8 @@ const char *fossil_io_filesys_type_string(fossil_io_filesys_type_t type)
         return "link";
     case FOSSIL_FILESYS_TYPE_ARCHIVE:
         return "archive";
+    case FOSSIL_FILESYS_TYPE_HIDDEN:
+        return "hidden";
     default:
         return "unknown";
     }

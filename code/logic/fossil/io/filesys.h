@@ -100,7 +100,8 @@ typedef enum
     FOSSIL_FILESYS_TYPE_FILE,
     FOSSIL_FILESYS_TYPE_DIR,
     FOSSIL_FILESYS_TYPE_LINK,
-    FOSSIL_FILESYS_TYPE_ARCHIVE
+    FOSSIL_FILESYS_TYPE_ARCHIVE,
+    FOSSIL_FILESYS_TYPE_HIDDEN
 } fossil_io_filesys_type_t;
 
 /**------------------------------------------------------------
@@ -247,6 +248,33 @@ int32_t fossil_io_filesys_init(fossil_io_filesys_obj_t *obj, const char *path);
 int32_t fossil_io_filesys_refresh(fossil_io_filesys_obj_t *obj);
 
 /**
+ * @brief Search for filesystem objects matching a name pattern.
+ *
+ * @param path Root path at which to begin the search.
+ * @param pattern Name or path pattern to match.
+ * @param recursive Whether to search subdirectories recursively.
+ * @param results Array to store matching filesystem objects.
+ * @param max_results Maximum number of objects that can be stored.
+ * @param out_count Pointer to receive the number of matches found.
+ *
+ * @return 0 on success, negative on failure.
+ */
+int32_t fossil_io_filesys_search(const char *path, const char *pattern, bool recursive,
+                                  fossil_io_filesys_obj_t *results, size_t max_results,
+                                  size_t *out_count);
+
+/**
+ * @brief Get a formatted display representation of a filesystem object.
+ *
+ * @param path Path to the filesystem object.
+ * @param output Buffer to receive the formatted representation.
+ * @param max_len Maximum length of the output buffer.
+ *
+ * @return 0 on success, negative on failure.
+ */
+int32_t fossil_io_filesys_show(const char *path, char *output, size_t max_len);
+
+/**
  * @brief Check if a filesystem object exists.
  *
  * @param path Path to check.
@@ -329,6 +357,16 @@ int32_t fossil_io_filesys_deduplicate(const char *path, bool recursive);
  * @note Retrieves type, size, permissions, and timestamps.
  */
 int32_t fossil_io_filesys_stat(const char *path, fossil_io_filesys_obj_t *obj);
+
+/**
+ * @brief Get the type of a filesystem object, including hidden objects.
+ *
+ * @param path Path to the filesystem object.
+ *
+ * @return The object type (file, directory, link, hidden, etc.), or
+ *         FOSSIL_FILESYS_TYPE_UNKNOWN if the type cannot be determined.
+ */
+fossil_io_filesys_type_t fossil_io_filesys_type(const char *path);
 
 /**------------------------------------------------------------
  * File-Specific Operations
@@ -555,6 +593,36 @@ int32_t fossil_io_filesys_file_decompress(const char *src, const char *dest);
  * @return 0 on success, negative error code on failure
  */
 int32_t fossil_io_filesys_file_rewrite(const char *path, int (*transform)(void *buf, size_t *size, void *user_data), void *user_data);
+
+/**
+ * @brief Create a backup copy of a file.
+ *
+ * @param path Path to the file to back up
+ * @param backup_path Path for the backup copy
+ * @param preserve_meta Preserve permissions and timestamps
+ * @return 0 on success, negative error code on failure
+ */
+int32_t fossil_io_filesys_file_backup(const char *path, const char *backup_path, bool preserve_meta);
+
+/**
+ * @brief Restore a file from a backup copy.
+ *
+ * @param backup_path Path to the backup copy
+ * @param path Path to restore (and potentially overwrite)
+ * @param preserve_meta Preserve permissions and timestamps from the backup
+ * @return 0 on success, negative error code on failure
+ */
+int32_t fossil_io_filesys_file_backup_restore(const char *backup_path, const char *path, bool preserve_meta);
+
+/**
+ * @brief Recover a file from its most recent available backup.
+ *
+ * @param path Path of the file to recover
+ * @param backup_dir Directory containing backups for the file
+ * @param preserve_meta Preserve permissions and timestamps from the backup
+ * @return 0 on success, negative error code on failure
+ */
+int32_t fossil_io_filesys_file_recover(const char *path, const char *backup_dir, bool preserve_meta);
 
 /**
  * @brief Detect the format of a file based on its magic bytes or extension.
@@ -1066,6 +1134,48 @@ namespace fossil::io
         }
 
         /**
+      * @brief Get the type of a filesystem object, including hidden objects.
+      *
+      * @param path Path to the filesystem object
+      * @return The object type, or FOSSIL_FILESYS_TYPE_UNKNOWN if it cannot be determined
+      */
+        fossil_io_filesys_type_t type(const std::string &path)
+        {
+            return fossil_io_filesys_type(path.c_str());
+        }
+
+        /**
+      * @brief Search for filesystem objects matching a name pattern.
+      *
+      * @param path Root path at which to begin the search
+      * @param pattern Name or path pattern to match
+      * @param recursive Whether to search subdirectories recursively
+      * @param results Array to store matching filesystem objects
+      * @param max_results Maximum number of objects that can be stored
+      * @param out_count Pointer to receive the number of matches found
+      * @return 0 on success, negative on failure
+      */
+        int32_t search(const std::string &path, const std::string &pattern, bool recursive,
+                       fossil_io_filesys_obj_t *results, size_t max_results, size_t *out_count)
+        {
+            return fossil_io_filesys_search(path.c_str(), pattern.c_str(), recursive,
+                                            results, max_results, out_count);
+        }
+
+        /**
+      * @brief Get a formatted display representation of a filesystem object.
+      *
+      * @param path Path to the filesystem object
+      * @param output Buffer to receive the formatted representation
+      * @param max_len Maximum length of the output buffer
+      * @return 0 on success, negative on failure
+      */
+        int32_t show(const std::string &path, char *output, size_t max_len)
+        {
+            return fossil_io_filesys_show(path.c_str(), output, max_len);
+        }
+
+        /**
       * @brief Check if a filesystem object exists at the given path.
       *
       * Determines whether a file, directory, or link exists at the specified path
@@ -1425,6 +1535,45 @@ namespace fossil::io
         }
 
         /**
+      * @brief Create a backup copy of a file.
+      *
+      * @param path Path to the file to back up
+      * @param backup_path Path for the backup copy
+      * @param preserve_meta Preserve permissions and timestamps
+      * @return 0 on success, negative error code on failure
+      */
+        int32_t file_backup(const std::string &path, const std::string &backup_path, bool preserve_meta)
+        {
+            return fossil_io_filesys_file_backup(path.c_str(), backup_path.c_str(), preserve_meta);
+        }
+
+        /**
+      * @brief Restore a file from a backup copy.
+      *
+      * @param backup_path Path to the backup copy
+      * @param path Path to restore (and potentially overwrite)
+      * @param preserve_meta Preserve permissions and timestamps from the backup
+      * @return 0 on success, negative error code on failure
+      */
+        int32_t file_backup_restore(const std::string &backup_path, const std::string &path, bool preserve_meta)
+        {
+            return fossil_io_filesys_file_backup_restore(backup_path.c_str(), path.c_str(), preserve_meta);
+        }
+
+        /**
+      * @brief Recover a file from its most recent available backup.
+      *
+      * @param path Path of the file to recover
+      * @param backup_dir Directory containing backups for the file
+      * @param preserve_meta Preserve permissions and timestamps from the backup
+      * @return 0 on success, negative error code on failure
+      */
+        int32_t file_recover(const std::string &path, const std::string &backup_dir, bool preserve_meta)
+        {
+            return fossil_io_filesys_file_recover(path.c_str(), backup_dir.c_str(), preserve_meta);
+        }
+
+        /**
       * @brief Compress a file using the specified algorithm.
       *
       * Compresses the source file using the provided compression algorithm
@@ -1454,6 +1603,8 @@ namespace fossil::io
         {
             return fossil_io_filesys_file_decompress(src.c_str(), dest.c_str());
         }
+
+        //
 
         /**
       * @brief Check if a file is readable.
